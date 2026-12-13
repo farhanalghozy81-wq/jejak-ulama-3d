@@ -1,0 +1,2989 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>JEJAK ULAMA NUSANTARA 3D — Gim Edukasi Ke-NU-an</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Google Fonts: Plus Jakarta Sans & Cinzel Decorative -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --midnight: #071124;
+      --midnight-light: #0f1f3d;
+      --emerald: #0d6e52;
+      --emerald-bright: #10b981;
+      --gold: #d4af37;
+      --gold-bright: #fbbf24;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--midnight);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      color: #f8fafc;
+    }
+
+    .font-display {
+      font-family: 'Cinzel Decorative', serif;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Glassmorphism Panels */
+    .glass-panel {
+      background: linear-gradient(145deg, rgba(15, 31, 61, 0.86), rgba(7, 17, 36, 0.92));
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .glass-card {
+      background: rgba(15, 31, 61, 0.72);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .glass-card:hover {
+      border-color: rgba(251, 191, 36, 0.7);
+      transform: translateY(-2px);
+    }
+
+    .gold-gradient-text {
+      background: linear-gradient(135deg, #fef08a 0%, #f59e0b 50%, #d4af37 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      box-shadow: 0 8px 25px rgba(16, 185, 129, 0.35);
+      transition: all 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px rgba(16, 185, 129, 0.5);
+      filter: brightness(1.06);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      border: 1px solid rgba(254, 240, 138, 0.65);
+      color: #071124;
+      box-shadow: 0 8px 25px rgba(245, 158, 11, 0.35);
+      transition: all 0.2s ease;
+    }
+
+    .btn-gold:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+
+    /* Custom Scrollbar for Question Modal */
+    .custom-scroll {
+      user-select: text;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(7, 17, 36, 0.5);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(212, 175, 55, 0.45);
+      border-radius: 999px;
+    }
+
+    /* Subtle Geometric Background Pattern */
+    .islamic-pattern {
+      background-image: radial-gradient(rgba(212, 175, 55, 0.14) 1px, transparent 1px),
+                        radial-gradient(rgba(16, 185, 129, 0.1) 1px, #071124 1px);
+      background-size: 32px 32px;
+      background-position: 0 0, 16px 16px;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+
+    .animate-float {
+      animation: floatSlow 4s ease-in-out infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 15px rgba(251, 191, 36, 0.35); }
+      50% { box-shadow: 0 0 28px rgba(16, 185, 129, 0.65); }
+    }
+
+    .glow-ring {
+      animation: pulseGlow 3s infinite;
+    }
+  </style>
+</head>
+<body class="islamic-pattern">
+
+  <!-- 3D Viewport Container -->
+  <div id="canvas-container"></div>
+
+  <!-- Toast / Non-Blocking Notification Banner -->
+  <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-11/12 max-w-md"></div>
+
+  <!-- ==================== 1. START SCREEN ==================== -->
+  <div id="screen-start" class="fixed inset-0 z-40 flex items-center justify-center p-4 overflow-y-auto bg-gradient-to-b from-[#071124]/80 via-[#071124]/70 to-[#071124]/90 backdrop-blur-sm">
+    <div class="glass-panel rounded-3xl max-w-3xl w-full p-6 sm:p-8 text-center relative overflow-hidden my-auto">
+      <!-- Top Decorative Emblem -->
+      <div class="mx-auto w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-amber-500/20 border border-amber-400/50 flex items-center justify-center mb-4 glow-ring animate-float">
+        <svg class="w-12 h-12 sm:w-14 sm:h-14 text-amber-400" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2">
+          <!-- Eight-Pointed Islamic Star (Rub el Hizb) & Crescent/Globe -->
+          <rect x="14" y="14" width="36" height="36" rx="3" stroke="#10b981" stroke-width="2.5" />
+          <rect x="14" y="14" width="36" height="36" rx="3" transform="rotate(45 32 32)" stroke="#fbbf24" stroke-width="2.5" />
+          <circle cx="32" cy="32" r="10" fill="rgba(16,185,129,0.25)" stroke="#fef08a" stroke-width="2" />
+          <path d="M32 25 L34 30 L39 32 L34 34 L32 39 L30 34 L25 32 L30 30 Z" fill="#fbbf24" />
+        </svg>
+      </div>
+
+      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs sm:text-sm font-semibold mb-2">
+        <span>EDUKASI KE-NU-AN • KELAS VI SD/MI • STANDAR TKA</span>
+      </div>
+
+      <h1 class="font-display text-2xl sm:text-4xl md:text-5xl font-black tracking-wide gold-gradient-text leading-tight mb-2">
+        JEJAK ULAMA NUSANTARA 3D
+      </h1>
+      <p class="text-slate-200 text-sm sm:text-base md:text-lg font-medium max-w-2xl mx-auto mb-6">
+        “Jelajahi Ilmu, Teladani Rasul, Ikuti Ulama Ahlussunnah wal Jamaah.”
+      </p>
+
+      <!-- Character Selection -->
+      <div class="mb-6">
+        <p class="text-xs uppercase tracking-widest text-amber-300/90 font-bold mb-3">Pilih Karakter Penjelajah Ilmu</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl mx-auto">
+          <button type="button" id="select-char-male" onclick="selectCharacter('male')" class="glass-card rounded-2xl p-3.5 flex items-center gap-3.5 text-left border-2 border-amber-400 bg-emerald-950/50 cursor-pointer">
+            <div class="w-12 h-12 rounded-xl bg-emerald-600/30 border border-emerald-400/50 flex items-center justify-center shrink-0">
+              <svg class="w-8 h-8 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M6 8c0-2.5 2.7-4 6-4s6 1.5 6 4v1H6V8z" fill="rgba(251,191,36,0.25)"/>
+                <circle cx="12" cy="12" r="4"/>
+                <path d="M5 21v-1a7 7 0 0 1 14 0v1"/>
+              </svg>
+            </div>
+            <div>
+              <div class="font-bold text-white text-sm sm:text-base flex items-center gap-1.5">
+                Penjelajah Laki-laki
+                <span id="badge-male" class="text-[10px] px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-extrabold">AKTIF</span>
+              </div>
+              <div class="text-xs text-slate-300">Peci hitam elegan & busana koko modern</div>
+            </div>
+          </button>
+
+          <button type="button" id="select-char-female" onclick="selectCharacter('female')" class="glass-card rounded-2xl p-3.5 flex items-center gap-3.5 text-left border border-slate-600/60 cursor-pointer">
+            <div class="w-12 h-12 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0">
+              <svg class="w-8 h-8 text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M6 12a6 6 0 1 1 12 0c0 4-2 7-6 7s-6-3-6-7z" fill="rgba(16,185,129,0.2)"/>
+                <circle cx="12" cy="11" r="3.5"/>
+                <path d="M5 21c1-3 3.5-4.5 7-4.5s6 1.5 7 4.5"/>
+              </svg>
+            </div>
+            <div>
+              <div class="font-bold text-white text-sm sm:text-base flex items-center gap-1.5">
+                Penjelajah Perempuan
+                <span id="badge-female" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-extrabold">AKTIF</span>
+              </div>
+              <div class="text-xs text-slate-300">Hijab syar'i modern & gamis tunik</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Saved Progress Notice -->
+      <div id="saved-progress-banner" class="hidden mb-5 px-4 py-2.5 rounded-2xl bg-amber-500/15 border border-amber-400/40 text-amber-200 text-xs sm:text-sm flex items-center justify-center gap-2">
+        <span>✨ Progres tersimpan ditemukan: <strong id="saved-progress-text">0/30 soal</strong> selesai.</span>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+        <button type="button" onclick="startGame()" class="btn-primary w-full sm:w-auto px-8 py-3.5 rounded-2xl font-extrabold text-white text-base sm:text-lg tracking-wide flex items-center justify-center gap-2.5 cursor-pointer">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+          <span id="btn-start-label">MULAI PETUALANGAN</span>
+        </button>
+
+        <button type="button" onclick="openModal('modal-guide')" class="glass-card w-full sm:w-auto px-6 py-3.5 rounded-2xl font-bold text-slate-100 text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer">
+          <span>📘 PETUNJUK</span>
+        </button>
+
+        <button type="button" onclick="openModal('modal-settings')" class="glass-card w-full sm:w-auto px-6 py-3.5 rounded-2xl font-bold text-slate-100 text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer">
+          <span>⚙️ PENGATURAN</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 2. GAMEPLAY HUD ==================== -->
+  <div id="hud-container" class="hidden fixed inset-0 z-20 pointer-events-none">
+    <!-- Top Bar -->
+    <div class="p-3 sm:p-4 flex flex-wrap items-start justify-between gap-2">
+      <!-- Zone & Progress Info -->
+      <div class="glass-panel rounded-2xl px-4 py-2.5 pointer-events-auto flex items-center gap-3 max-w-full sm:max-w-md">
+        <div id="hud-zone-icon" class="w-10 h-10 rounded-xl bg-emerald-500/25 border border-amber-400/50 flex items-center justify-center text-amber-300 font-bold text-lg shrink-0">
+          1
+        </div>
+        <div class="min-w-0">
+          <div class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold" id="hud-zone-subtitle">ZONA 1 DARI 6</div>
+          <div class="text-sm sm:text-base font-extrabold text-white truncate" id="hud-zone-title">Gerbang Sifat Rasul</div>
+          <div class="flex items-center gap-2 mt-1">
+            <div class="w-24 sm:w-32 h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div id="hud-progress-bar" class="h-full bg-gradient-to-r from-emerald-400 to-amber-400 transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <span class="text-xs font-bold text-amber-300" id="hud-progress-text">0/30</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats & Quick Menu -->
+      <div class="flex items-center gap-2 pointer-events-auto ml-auto">
+        <div class="glass-panel rounded-2xl px-3.5 py-2 flex items-center gap-3 text-xs sm:text-sm font-bold">
+          <div class="flex items-center gap-1.5 text-emerald-300" title="Poin Pengalaman (XP)">
+            <span>⚡</span>
+            <span id="hud-xp">0 XP</span>
+          </div>
+          <div class="w-px h-4 bg-slate-600"></div>
+          <div class="flex items-center gap-1.5 text-amber-300" title="Koin Ilmu">
+            <span>🪙</span>
+            <span id="hud-coins">0</span>
+          </div>
+          <div class="w-px h-4 bg-slate-600 hidden sm:block"></div>
+          <div class="hidden sm:flex items-center gap-1 text-yellow-300" title="Bintang Pencapaian">
+            <span>⭐</span>
+            <span id="hud-stars">0</span>
+          </div>
+        </div>
+
+        <button type="button" onclick="openZoneMapModal()" class="glass-panel p-2.5 rounded-xl text-amber-300 hover:text-white cursor-pointer" title="Peta Zona & Lencana">
+          🗺️
+        </button>
+        <button type="button" onclick="openModal('modal-settings')" class="glass-panel p-2.5 rounded-xl text-slate-200 hover:text-white cursor-pointer" title="Pengaturan">
+          ⚙️
+        </button>
+        <button type="button" onclick="returnToTitle()" class="glass-panel p-2.5 rounded-xl text-slate-200 hover:text-white cursor-pointer" title="Halaman Awal">
+          🏠
+        </button>
+      </div>
+    </div>
+
+    <!-- Mini-Map Radar (Top Right below stats) -->
+    <div class="fixed top-20 right-3 sm:right-4 pointer-events-auto">
+      <div class="glass-panel rounded-2xl p-2 flex flex-col items-center">
+        <canvas id="minimap-canvas" width="116" height="116" class="rounded-xl bg-[#050d1c] border border-emerald-500/30"></canvas>
+        <span class="text-[10px] font-bold text-slate-300 mt-1 tracking-wide">RADAR ZONA</span>
+      </div>
+    </div>
+
+    <!-- Zone Mission Checklist Pill (Left side on desktop, compact bottom-top on mobile) -->
+    <div class="fixed left-3 sm:left-4 top-24 pointer-events-auto max-w-[230px] hidden md:block">
+      <div class="glass-panel rounded-2xl p-3.5">
+        <div class="text-xs font-extrabold text-amber-300 uppercase tracking-wider mb-2 flex items-center justify-between">
+          <span>Misi Zona Ini</span>
+          <span id="hud-zone-count" class="text-emerald-300">0/5</span>
+        </div>
+        <div id="hud-mission-list" class="space-y-1.5 text-xs"></div>
+      </div>
+    </div>
+
+    <!-- Proximity Interaction Prompt -->
+    <div id="interact-prompt" class="hidden fixed bottom-28 sm:bottom-24 left-1/2 -translate-x-1/2 pointer-events-auto z-30">
+      <button type="button" id="btn-interact" onclick="triggerInteraction()" class="btn-gold px-6 py-3 rounded-2xl font-extrabold text-sm sm:text-base shadow-2xl flex items-center gap-2.5 animate-bounce cursor-pointer">
+        <span id="interact-icon">📜</span>
+        <span id="interact-text">Buka Tantangan Ilmu [E]</span>
+      </button>
+    </div>
+
+    <!-- NPC Speech Bubble Overlay -->
+    <div id="npc-dialog" class="hidden fixed bottom-28 left-1/2 -translate-x-1/2 w-11/12 max-w-lg glass-panel rounded-2xl p-4 pointer-events-auto z-30 border-2 border-emerald-400/60">
+      <div class="flex items-start gap-3">
+        <div class="w-11 h-11 rounded-xl bg-emerald-600/30 border border-emerald-400 flex items-center justify-center text-xl shrink-0">👳‍♂️</div>
+        <div class="flex-1">
+          <div class="flex items-center justify-between">
+            <span id="npc-name" class="font-extrabold text-amber-300 text-sm">Pemandu Perjalanan</span>
+            <button type="button" onclick="closeNpcDialog()" class="text-slate-400 hover:text-white text-xs font-bold px-2 py-0.5 rounded bg-slate-800 cursor-pointer">Tutup ✕</button>
+          </div>
+          <p id="npc-message" class="text-xs sm:text-sm text-slate-100 mt-1 leading-relaxed"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile / Touch Virtual Controls & Quick Action Bar -->
+    <div class="fixed bottom-3 inset-x-3 sm:inset-x-5 flex items-end justify-between pointer-events-none">
+      <!-- Virtual D-Pad / Joystick -->
+      <div id="touch-dpad" class="pointer-events-auto grid grid-cols-3 gap-1.5 w-32 h-32 sm:w-36 sm:h-36 opacity-85 hover:opacity-100">
+        <div></div>
+        <button type="button" data-dir="up" class="dpad-btn glass-panel rounded-xl flex items-center justify-center text-lg font-bold text-amber-300 active:bg-emerald-500/40">▲</button>
+        <div></div>
+        <button type="button" data-dir="left" class="dpad-btn glass-panel rounded-xl flex items-center justify-center text-lg font-bold text-amber-300 active:bg-emerald-500/40">◀</button>
+        <div class="glass-panel rounded-xl flex items-center justify-center text-[10px] text-slate-400 font-bold">GERAK</div>
+        <button type="button" data-dir="right" class="dpad-btn glass-panel rounded-xl flex items-center justify-center text-lg font-bold text-amber-300 active:bg-emerald-500/40">▶</button>
+        <div></div>
+        <button type="button" data-dir="down" class="dpad-btn glass-panel rounded-xl flex items-center justify-center text-lg font-bold text-amber-300 active:bg-emerald-500/40">▼</button>
+        <div></div>
+      </div>
+
+      <!-- Desktop Hint Pill -->
+      <div class="hidden lg:flex glass-panel rounded-full px-4 py-1.5 text-xs text-slate-300 items-center gap-3 pointer-events-auto">
+        <span><strong class="text-amber-300">WASD / Panah:</strong> Jalan</span>
+        <span>•</span>
+        <span><strong class="text-amber-300">Spasi:</strong> Lompat</span>
+        <span>•</span>
+        <span><strong class="text-amber-300">Klik Pilar / [E]:</strong> Tantangan</span>
+        <span>•</span>
+        <span><strong class="text-amber-300">Seret Layar:</strong> Putar Kamera</span>
+      </div>
+
+      <!-- Action Buttons (Jump + Next Challenge Shortcut) -->
+      <div class="pointer-events-auto flex flex-col sm:flex-row items-end sm:items-center gap-2">
+        <button type="button" onclick="autoWalkToNextChallenge()" class="glass-panel px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-bold text-emerald-300 border border-emerald-400/50 hover:bg-emerald-900/40 flex items-center gap-1.5 cursor-pointer">
+          <span>🧭</span>
+          <span>Arahkan ke Misi</span>
+        </button>
+        <button type="button" id="btn-jump" class="glass-panel w-14 h-14 rounded-2xl flex flex-col items-center justify-center text-amber-300 font-extrabold text-xs active:scale-95 cursor-pointer">
+          <span class="text-base">⬆️</span>
+          <span>LOMPAT</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 3. QUESTION MODAL ==================== -->
+  <div id="modal-question" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#040a17]/85 backdrop-blur-md">
+    <div class="glass-panel rounded-3xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden border-2 border-amber-400/50">
+      <!-- Question Header -->
+      <div class="px-5 py-3.5 bg-slate-900/80 border-b border-slate-700/80 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <span id="q-number-badge" class="px-3 py-1 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm">SOAL 1 / 30</span>
+          <span id="q-type-badge" class="px-3 py-1 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold text-xs">Pilihan Ganda</span>
+          <span id="q-topic-badge" class="hidden sm:inline-block px-3 py-1 rounded-xl bg-slate-800 text-slate-300 font-semibold text-xs">Sifat Rasul</span>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <div id="q-timer-box" class="hidden px-3 py-1 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300 font-mono font-bold text-xs sm:text-sm">
+            ⏱️ <span id="q-timer-val">01:30</span>
+          </div>
+          <button type="button" onclick="closeQuestionModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold cursor-pointer">
+            Tunda ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- Scrollable Stimulus & Options Body -->
+      <div id="q-scroll-body" class="p-5 sm:p-6 overflow-y-auto custom-scroll space-y-5 flex-1">
+        <!-- Stimulus Box -->
+        <div class="rounded-2xl bg-[#08152b] border border-emerald-500/35 p-4 sm:p-5 shadow-inner">
+          <div class="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-amber-400 mb-2">
+            <span>📖 Stimulus Bacaan & Konteks</span>
+          </div>
+          <p id="q-stimulus" class="text-slate-100 text-sm sm:text-base leading-relaxed text-justify"></p>
+        </div>
+
+        <!-- Question Prompt -->
+        <div>
+          <p id="q-instruction" class="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-1"></p>
+          <h3 id="q-prompt" class="text-white font-bold text-base sm:text-lg leading-snug"></h3>
+        </div>
+
+        <!-- Dynamic Answer Container -->
+        <div id="q-options-container" class="space-y-2.5"></div>
+
+        <!-- Post-Answer Educational Feedback Panel -->
+        <div id="q-feedback-panel" class="hidden rounded-2xl p-4 sm:p-5 border-2 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span id="fb-status-icon" class="text-2xl">🌟</span>
+              <div>
+                <h4 id="fb-status-title" class="font-extrabold text-base sm:text-lg"></h4>
+                <p id="fb-score-detail" class="text-xs font-semibold opacity-90"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-slate-950/60 rounded-xl p-3.5 sm:p-4 space-y-2.5 text-xs sm:text-sm text-slate-200 leading-relaxed">
+            <div>
+              <span class="font-bold text-amber-300">1. Jawaban yang Tepat:</span>
+              <div id="fb-correct-answer" class="mt-0.5 text-emerald-300 font-semibold"></div>
+            </div>
+            <div>
+              <span class="font-bold text-amber-300">2. Penjelasan & Hubungan dengan Stimulus:</span>
+              <p id="fb-explanation" class="mt-0.5"></p>
+            </div>
+            <div class="pt-2 border-t border-slate-800">
+              <span class="font-bold text-emerald-300">3. Nilai & Keteladanan Ke-NU-an:</span>
+              <p id="fb-value" class="mt-0.5 italic text-slate-100"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Action Buttons -->
+      <div class="px-5 py-3.5 bg-slate-900/85 border-t border-slate-700/80 flex items-center justify-between gap-3 shrink-0">
+        <div class="text-xs text-slate-400" id="q-footer-hint">Baca stimulus dengan cermat sebelum menjawab.</div>
+        <div class="flex items-center gap-2.5 ml-auto">
+          <button type="button" id="btn-retry-question" onclick="retryCurrentQuestion()" class="hidden px-4 py-2.5 rounded-xl bg-amber-500/20 border border-amber-400/60 text-amber-300 font-bold text-xs sm:text-sm hover:bg-amber-500/30 cursor-pointer">
+            🔄 Kesempatan Belajar Ulang
+          </button>
+          <button type="button" id="btn-submit-answer" onclick="submitAnswer()" class="btn-primary px-6 py-2.5 rounded-xl font-extrabold text-white text-sm sm:text-base cursor-pointer">
+            JAWAB
+          </button>
+          <button type="button" id="btn-next-after-feedback" onclick="finishQuestionAndContinue()" class="hidden btn-gold px-6 py-2.5 rounded-xl font-extrabold text-sm sm:text-base cursor-pointer">
+            LANJUTKAN PETUALANGAN ➔
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 4. RESULTS & GRADUATION SCREEN ==================== -->
+  <div id="screen-results" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#040a17]/90 backdrop-blur-md overflow-y-auto">
+    <div class="glass-panel rounded-3xl max-w-4xl w-full p-5 sm:p-8 my-auto border-2 border-amber-400/60">
+      <div class="text-center mb-6">
+        <div class="inline-block px-4 py-1 rounded-full bg-amber-400/20 border border-amber-400/50 text-amber-300 text-xs font-extrabold tracking-widest uppercase mb-2">
+          PUSAT CAHAYA ILMU • WISUDA PENJELAJAH
+        </div>
+        <h2 class="font-display text-2xl sm:text-4xl font-black gold-gradient-text">HASIL PETUALANGAN ILMU</h2>
+        <p id="res-motivation" class="text-slate-200 text-sm sm:text-base max-w-2xl mx-auto mt-2"></p>
+      </div>
+
+      <!-- Score Summary Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+        <div class="glass-card rounded-2xl p-4 text-center border-amber-400/50">
+          <div class="text-xs text-slate-400 font-bold uppercase">Nilai Akhir</div>
+          <div id="res-final-score" class="text-3xl sm:text-4xl font-black text-amber-400 mt-1">0</div>
+          <div class="text-[11px] text-slate-400">dari 100</div>
+        </div>
+        <div class="glass-card rounded-2xl p-4 text-center">
+          <div class="text-xs text-slate-400 font-bold uppercase">Jawaban Tepat</div>
+          <div id="res-correct-count" class="text-3xl sm:text-4xl font-black text-emerald-400 mt-1">0</div>
+          <div class="text-[11px] text-slate-400">dari 30 soal</div>
+        </div>
+        <div class="glass-card rounded-2xl p-4 text-center">
+          <div class="text-xs text-slate-400 font-bold uppercase">Perlu Belajar</div>
+          <div id="res-wrong-count" class="text-3xl sm:text-4xl font-black text-rose-400 mt-1">0</div>
+          <div class="text-[11px] text-slate-400">soal</div>
+        </div>
+        <div class="glass-card rounded-2xl p-4 text-center">
+          <div class="text-xs text-slate-400 font-bold uppercase">Total XP & Koin</div>
+          <div id="res-xp-total" class="text-xl sm:text-2xl font-black text-cyan-300 mt-2">0 XP</div>
+          <div id="res-coin-total" class="text-xs text-amber-300 font-bold">0 Koin</div>
+        </div>
+      </div>
+
+      <!-- Topic Mastery & Badges -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <div class="bg-slate-950/60 rounded-2xl p-4 border border-slate-800">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300 mb-3">📊 Capaian Per Materi Ke-NU-an</h3>
+          <div id="res-topic-bars" class="space-y-2.5 text-xs"></div>
+        </div>
+
+        <div class="bg-slate-950/60 rounded-2xl p-4 border border-slate-800">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300 mb-3">🏅 Lencana Zona Diperoleh</h3>
+          <div id="res-badges-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+        <button type="button" onclick="openFullReviewModal()" class="btn-gold w-full sm:w-auto px-6 py-3 rounded-2xl font-extrabold text-sm sm:text-base cursor-pointer">
+          📖 LIHAT PEMBAHASAN LENGKAP (30 SOAL)
+        </button>
+        <button type="button" onclick="resetAndRestartMission()" class="btn-primary w-full sm:w-auto px-6 py-3 rounded-2xl font-extrabold text-white text-sm sm:text-base cursor-pointer">
+          🔄 ULANGI MISI
+        </button>
+        <button type="button" onclick="closeResultsToExplore()" class="glass-card w-full sm:w-auto px-5 py-3 rounded-2xl font-bold text-slate-200 text-sm cursor-pointer">
+          🏛️ Jelajahi Dunia 3D
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 5. FULL REVIEW MODAL ==================== -->
+  <div id="modal-review" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#040a17]/90 backdrop-blur-md">
+    <div class="glass-panel rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900/90 border-b border-slate-700 flex items-center justify-between">
+        <h3 class="font-extrabold text-base sm:text-lg text-amber-300">📚 Pembahasan Lengkap 30 Soal TKA Ke-NU-an</h3>
+        <button type="button" onclick="closeModal('modal-review')" class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold cursor-pointer">Tutup ✕</button>
+      </div>
+      <div id="review-list-container" class="p-5 overflow-y-auto custom-scroll space-y-4 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 6. GUIDE & SETTINGS & ZONE MAP MODALS ==================== -->
+  <!-- Guide Modal -->
+  <div id="modal-guide" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#040a17]/85 backdrop-blur-sm">
+    <div class="glass-panel rounded-3xl max-w-2xl w-full p-6 space-y-4 max-h-[88vh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+        <h3 class="font-extrabold text-lg sm:text-xl text-amber-300">📘 Petunjuk Petualangan</h3>
+        <button type="button" onclick="closeModal('modal-guide')" class="px-3 py-1 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold cursor-pointer">Tutup ✕</button>
+      </div>
+      <div class="space-y-3 text-xs sm:text-sm text-slate-200 leading-relaxed">
+        <p><strong class="text-emerald-300">1. Tujuan Petualangan:</strong> Kamu berperan sebagai Penjelajah Ilmu yang menjelajahi <strong>6 Zona Peradaban Islam</strong> dan menyelesaikan <strong>30 tantangan soal standar TKA</strong> untuk membuka gerbang menuju <em>Pusat Cahaya Ilmu</em>.</p>
+        <p><strong class="text-emerald-300">2. Cara Bergerak & Berinteraksi:</strong> Gunakan tombol <strong>WASD / Panah</strong> (atau tombol arah di layar sentuh) untuk berjalan, <strong>Spasi</strong> untuk melompat, dan dekati <strong>Pilar Kristal Ilmu</strong> atau <strong>Pemandu</strong> (atau langsung klik pilar bercahaya) untuk membuka tantangan.</p>
+        <p><strong class="text-emerald-300">3. Tiga Jenis Soal TKA:</strong>
+          <br>• <strong>Pilihan Ganda (PG):</strong> Pilih 1 jawaban paling tepat (A, B, C, atau D).
+          <br>• <strong>Multiple Choice Multiple Answers (MCMA):</strong> Pilih <em>semua</em> jawaban yang benar (lebih dari satu).
+          <br>• <strong>Pilihan Ganda Benar/Salah (PG B/S):</strong> Tentukan nilai <em>Benar</em> atau <em>Salah</em> pada setiap pernyataan berdasarkan stimulus.</p>
+        <p><strong class="text-emerald-300">4. Sistem Skor & Belajar Ulang:</strong> Setiap soal bernilai hingga <strong>100 XP</strong>. Jika jawabanmu belum tepat, kamu dapat menggunakan fitur <em>Kesempatan Belajar Ulang</em> setelah membaca pembahasan agar pemahamanmu semakin kuat.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="modal-settings" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#040a17]/85 backdrop-blur-sm">
+    <div class="glass-panel rounded-3xl max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+        <h3 class="font-extrabold text-lg text-amber-300">⚙️ Pengaturan Gim</h3>
+        <button type="button" onclick="closeModal('modal-settings')" class="px-3 py-1 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold cursor-pointer">Tutup ✕</button>
+      </div>
+
+      <div class="space-y-3 text-sm">
+        <label class="flex items-center justify-between p-3 rounded-2xl bg-slate-900/70 border border-slate-700/70 cursor-pointer">
+          <div>
+            <div class="font-bold text-white">Efek Suara & Harmoni</div>
+            <div class="text-xs text-slate-400">Suara interaksi & nada kemenangan</div>
+          </div>
+          <input type="checkbox" id="opt-sound" checked onchange="toggleSetting('sound', this.checked)" class="w-5 h-5 accent-emerald-500">
+        </label>
+
+        <label class="flex items-center justify-between p-3 rounded-2xl bg-slate-900/70 border border-slate-700/70 cursor-pointer">
+          <div>
+            <div class="font-bold text-white">Timer Opsional Soal</div>
+            <div class="text-xs text-slate-400">Penghitung waktu 90 detik per soal</div>
+          </div>
+          <input type="checkbox" id="opt-timer" onchange="toggleSetting('timer', this.checked)" class="w-5 h-5 accent-emerald-500">
+        </label>
+
+        <label class="flex items-center justify-between p-3 rounded-2xl bg-slate-900/70 border border-slate-700/70 cursor-pointer">
+          <div>
+            <div class="font-bold text-white">Efek Partikel & Bayangan Tinggi</div>
+            <div class="text-xs text-slate-400">Matikan jika perangkat terasa berat</div>
+          </div>
+          <input type="checkbox" id="opt-hq" checked onchange="toggleSetting('hq', this.checked)" class="w-5 h-5 accent-emerald-500">
+        </label>
+
+        <div class="pt-2">
+          <button type="button" onclick="confirmResetProgress()" class="w-full py-2.5 rounded-xl bg-rose-500/20 border border-rose-500/50 text-rose-300 font-bold text-xs hover:bg-rose-500/30 cursor-pointer">
+            🗑️ Reset Seluruh Progres Tersimpan
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Zone Map & Badges Modal -->
+  <div id="modal-zonemap" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#040a17]/85 backdrop-blur-sm">
+    <div class="glass-panel rounded-3xl max-w-3xl w-full p-6 space-y-4 max-h-[88vh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+        <h3 class="font-extrabold text-lg text-amber-300">🗺️ Peta 6 Zona Ilmu & Lencana Pencapaian</h3>
+        <button type="button" onclick="closeModal('modal-zonemap')" class="px-3 py-1 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold cursor-pointer">Tutup ✕</button>
+      </div>
+      <div id="zonemap-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. DATA ZONA & 30 SOAL LENGKAP STANDAR TKA KE-NU-AN (KELAS VI SD/MI)
+       Distribusi Tepat:
+       - Sifat Rasul: 2 PG, 2 MCMA, 1 B/S = 5 (Zona 1)
+       - Sahabat Nabi: 2 PG, 1 MCMA, 2 B/S = 5 (Zona 2)
+       - Ulama Aswaja: 1 PG, 2 MCMA, 2 B/S = 5 (Zona 3)
+       - Tabarukan: 2 PG, 2 MCMA, 1 B/S = 5 (Zona 4)
+       - Imam Abu Hasan Al-Asy'ari: 1 PG, 1 MCMA, 1 B/S = 3 (Zona 5)
+       - Imam Syafi'i: 1 PG, 1 MCMA, 1 B/S = 3 (Zona 6)
+       - Imam Al-Ghazali: 1 PG, 1 MCMA, 2 B/S = 4 (Zona 6)
+       Total: 10 PG, 10 MCMA, 10 B/S = 30 Soal.
+       ========================================================================= */
+
+    const ZONES = [
+      {
+        id: 0,
+        number: 1,
+        title: "Gerbang Sifat Rasul",
+        subtitle: "Sifat Wajib, Mustahil & Jaiz Rasul",
+        badgeName: "Penjaga Amanah Rasul",
+        badgeIcon: "🕌",
+        skyColor: 0x07152b,
+        fogColor: 0x091b36,
+        accentColor: 0x10b981,
+        pillarPositions: [
+          { x: -10, z: -6 },
+          { x: 10, z: -6 },
+          { x: -12, z: -18 },
+          { x: 12, z: -18 },
+          { x: 0, z: -26 }
+        ],
+        npc: {
+          name: "Ustadz Hakim (Penjaga Gerbang)",
+          x: -4.5,
+          z: -3,
+          message: "Selamat datang di Gerbang Sifat Rasul! Empat pilar cahaya di hadapanmu melambangkan Shiddiq, Amanah, Tabligh, dan Fathanah. Sentuh setiap kristal bercahaya untuk menguji pemahamanmu!"
+        }
+      },
+      {
+        id: 1,
+        number: 2,
+        title: "Jejak Sahabat Nabi",
+        subtitle: "Meneladani Generasi Terbaik Umat",
+        badgeName: "Sahabat Teladan Ilmu",
+        badgeIcon: "🌴",
+        skyColor: 0x0c1b33,
+        fogColor: 0x102340,
+        accentColor: 0xf59e0b,
+        pillarPositions: [
+          { x: -11, z: -5 },
+          { x: 11, z: -5 },
+          { x: -9, z: -17 },
+          { x: 9, z: -17 },
+          { x: 0, z: -26 }
+        ],
+        npc: {
+          name: "Syekh Tariq (Sejarawan Madinah)",
+          x: 4.5,
+          z: -3,
+          message: "Di taman sejarah ini kita mengenang jasa besar para Sahabat Nabi Muhammad Saw. yang menjaga kemurnian Al-Qur'an dan sunnah dengan penuh pengorbanan. Pelajari kisahnya di setiap prasasti!"
+        }
+      },
+      {
+        id: 2,
+        number: 3,
+        title: "Perpustakaan Ahlussunnah wal Jamaah",
+        subtitle: "Sanad Keilmuan & Ulama Pewaris Nabi",
+        badgeName: "Santri Sanad Aswaja",
+        badgeIcon: "📚",
+        skyColor: 0x061326,
+        fogColor: 0x0a1c36,
+        accentColor: 0x38bdf8,
+        pillarPositions: [
+          { x: -11, z: -6 },
+          { x: 11, z: -6 },
+          { x: -11, z: -18 },
+          { x: 11, z: -18 },
+          { x: 0, z: -26 }
+        ],
+        npc: {
+          name: "Kyai Mansur (Penjaga Perpustakaan)",
+          x: -4.5,
+          z: -3,
+          message: "Ilmu agama bukan sekadar bacaan tanpa guru, melainkan cahaya yang tersambung melalui sanad para ulama Ahlussunnah wal Jamaah hingga Rasulullah Saw. Mari telaah manuskrip di rak-rak ini!"
+        }
+      },
+      {
+        id: 3,
+        number: 4,
+        title: "Taman Tabarukan",
+        subtitle: "Mencari Berkah Sesuai Tuntunan Aswaja",
+        badgeName: "Pencari Berkah Sejati",
+        badgeIcon: "⛲",
+        skyColor: 0x061c1d,
+        fogColor: 0x092626,
+        accentColor: 0x34d399,
+        pillarPositions: [
+          { x: -10, z: -6 },
+          { x: 10, z: -6 },
+          { x: -12, z: -17 },
+          { x: 12, z: -17 },
+          { x: 0, z: -26 }
+        ],
+        npc: {
+          name: "Ustadzah Salma (Pemandu Taman)",
+          x: 4.5,
+          z: -3,
+          message: "Tabarukan adalah mengharap bertambahnya kebaikan dari Allah Swt. melalui perantara amal saleh, majelis ilmu, dan penghormatan kepada ulama tanpa menyekutukan Allah. Mari pahami batasannya!"
+        }
+      },
+      {
+        id: 4,
+        number: 5,
+        title: "Jejak Imam Abu Hasan Al-Asy'ari",
+        subtitle: "Pelopor Akidah Ahlussunnah wal Jamaah",
+        badgeName: "Benteng Akidah Asy'ari",
+        badgeIcon: "🧭",
+        skyColor: 0x09132b,
+        fogColor: 0x0e1c3d,
+        accentColor: 0xa78bfa,
+        pillarPositions: [
+          { x: -10, z: -8 },
+          { x: 10, z: -8 },
+          { x: 0, z: -22 }
+        ],
+        npc: {
+          name: "Pemandu Manuskrip Basrah",
+          x: -4.2,
+          z: -3,
+          message: "Imam Abu Hasan Al-Asy'ari memadukan dalil Al-Qur'an dan Hadis dengan argumen akal yang jernih sehingga akidah umat Islam terjaga dari pemahaman ekstrem. Selesaikan 3 kajian di ruang ini!"
+        }
+      },
+      {
+        id: 5,
+        number: 6,
+        title: "Pusat Ulama Besar",
+        subtitle: "Keteladanan Imam Syafi'i & Imam Al-Ghazali",
+        badgeName: "Cendekia Cahaya Ilmu",
+        badgeIcon: "👑",
+        skyColor: 0x0a162e,
+        fogColor: 0x0f2042,
+        accentColor: 0xfbbf24,
+        pillarPositions: [
+          { x: -12, z: -5 },
+          { x: 12, z: -5 },
+          { x: -13, z: -14 },
+          { x: 13, z: -14 },
+          { x: -9, z: -23 },
+          { x: 9, z: -23 },
+          { x: 0, z: -29 }
+        ],
+        npc: {
+          name: "Dewan Pembimbing Cahaya Ilmu",
+          x: 0,
+          z: -3.5,
+          message: "Inilah puncak perjalananmu! Tujuh pilar terakhir memuat keteladanan agung Imam Syafi'i dan Imam Al-Ghazali. Tuntaskan semuanya untuk membuka Gerbang Pusat Cahaya Ilmu!"
+        }
+      }
+    ];
+
+    const QUESTIONS = [
+      /* ==================== ZONA 1: SIFAT RASUL (5 SOAL: 2 PG, 2 MCMA, 1 B/S) ==================== */
+      {
+        id: 1,
+        zone: 0,
+        topic: "Sifat Rasul",
+        type: "PG",
+        difficulty: "Mudah",
+        stimulus: "Pada hari Senin pagi, pengurus koperasi kejujuran MI Al-Hidayah menemukan sebuah dompet berisi uang saku yang tertinggal di meja baca perpustakaan. Zaki, siswa kelas VI yang bertugas piket saat itu, segera menghitung isinya dan mencatatnya di buku temuan tanpa mengambil sepeser pun. Ia lalu menyerahkannya kepada guru piket agar diumumkan kepada pemiliknya. Dalam pelajaran Ke-NU-an siang harinya, Pak Guru menjelaskan bahwa perilaku menjaga titipan dan hak orang lain dengan penuh tanggung jawab merupakan cerminan meneladani salah satu sifat wajib bagi para Rasul Allah.",
+        prompt: "Berdasarkan peristiwa dalam bacaan tersebut, sifat wajib Rasul yang diteladani oleh Zaki beserta lawan sifat mustahilnya adalah ....",
+        options: [
+          "Amanah (dapat dipercaya) yang berlawanan dengan sifat mustahil Khianat",
+          "Tabligh (menyampaikan) yang berlawanan dengan sifat mustahil Kitman",
+          "Fathanah (cerdas) yang berlawanan dengan sifat mustahil Baladah",
+          "Shiddiq (benar) yang berlawanan dengan sifat mustahil Kadzib"
+        ],
+        correct: 0,
+        explanation: "Zaki menjaga barang temuan milik orang lain tanpa menguranginya sedikit pun dan menyerahkannya kepada pihak berwenang. Sikap menjaga kepercayaan dan tanggung jawab ini adalah bentuk meneladani sifat wajib Rasul yaitu Amanah (dapat dipercaya), yang mustahil dimiliki lawannya yaitu Khianat (berkhianat/tidak dapat dipercaya).",
+        value: "Menjaga amanah dalam hal kecil di sekolah melatih kejujuran dan tanggung jawab sebagai murid teladan Ahlussunnah wal Jamaah."
+      },
+      {
+        id: 2,
+        zone: 0,
+        topic: "Sifat Rasul",
+        type: "PG",
+        difficulty: "Sedang",
+        stimulus: "Dalam sebuah diskusi kelompok mata pelajaran Ke-NU-an, Rina bertanya mengapa para Rasul Allah memiliki perasaan lapar, haus, lelah setelah berjalan jauh, bahkan pernah merasakan sakit seperti manusia pada umumnya. Temannya, Bagas, sempat mengira bahwa seorang Rasul seharusnya tidak pernah mengalami hal-hal tersebut agar terlihat luar biasa. Guru kemudian meluruskan pemahaman Bagas bahwa para Rasul tetaplah manusia pilihan yang memiliki sifat kemanusiaan wajar, selama hal tersebut tidak mengurangi derajat kemuliaan dan tidak menghalangi tugas kerasulannya.",
+        prompt: "Penjelasan guru mengenai sifat kemanusiaan wajar yang dialami oleh para Rasul dalam diskusi tersebut termasuk ke dalam kategori ....",
+        options: [
+          "Sifat wajib bagi Rasul karena pasti dialami setiap utusan Allah",
+          "Sifat jaiz bagi Rasul yaitu al-a'radh al-basyariyah yang tidak mengurangi martabat kerasulan",
+          "Sifat mustahil bagi Rasul karena menunjukkan kelemahan fisik di hadapan umat",
+          "Mukjizat luar biasa yang hanya diberikan kepada Rasul Ulul Azmi"
+        ],
+        correct: 1,
+        explanation: "Sifat jaiz bagi Rasul adalah sifat-sifat kemanusiaan yang wajar (al-a'radh al-basyariyah) seperti makan, minum, tidur, lelah, atau sakit ringan yang tidak mengurangi kemuliaan dan tugas penyampaian wahyu. Hal ini justru membuktikan bahwa Rasul adalah teladan nyata bagi manusia.",
+        value: "Memahami sifat jaiz Rasul mengajarkan kita bahwa kesabaran dalam menghadapi rasa lelah dan ujian sehari-hari merupakan bagian dari ibadah."
+      },
+      {
+        id: 3,
+        zone: 0,
+        topic: "Sifat Rasul",
+        type: "MCMA",
+        difficulty: "Sedang",
+        stimulus: "Ketika terjadi kesalahpahaman antarteman di kelas VI mengenai pembagian jadwal piket kebersihan mushala, Fadhil sebagai ketua kelas segera mengajak teman-temannya bermusyawarah. Ia mendengarkan pendapat semua anggota secara adil, menjelaskan aturan yang telah disepakati bersama secara jelas tanpa ada yang ditutup-tutupi, serta menyusun solusi pembagian tugas yang bijaksana sehingga semua siswa merasa puas dan kembali rukun.",
+        prompt: "Manakah sifat-sifat wajib Rasul yang tercermin dalam tindakan Fadhil pada cerita di atas? Pilih semua jawaban yang benar!",
+        options: [
+          "Fathanah, karena Fadhil mampu berpikir cerdas dan bijaksana mencari jalan keluar masalah",
+          "Tabligh, karena Fadhil menyampaikan aturan kesepakatan secara terbuka tanpa menyembunyikannya",
+          "Kitman, karena Fadhil menahan sebagian informasi agar teman-temannya tidak protes",
+          "Amanah, karena Fadhil menjalankan tanggung jawabnya sebagai ketua kelas dengan adil",
+          "Baladah, karena Fadhil menyerahkan seluruh keputusan kepada guru tanpa berusaha"
+        ],
+        correct: [0, 1, 3],
+        explanation: "Opsi 1 benar (Fathanah: cerdas menyelesaikan konflik dengan bijak). Opsi 2 benar (Tabligh: menyampaikan informasi/aturan tanpa menyembunyikan). Opsi 4 benar (Amanah: bertanggung jawab sebagai pemimpin kelas). Opsi 3 (Kitman = menyembunyikan) dan Opsi 5 (Baladah = bodoh/bebal) adalah sifat mustahil bagi Rasul.",
+        value: "Pemimpin yang baik selalu memadukan kecerdasan (Fathanah), keterbukaan (Tabligh), dan tanggung jawab (Amanah)."
+      },
+      {
+        id: 4,
+        zone: 0,
+        topic: "Sifat Rasul",
+        type: "MCMA",
+        difficulty: "Sulit",
+        stimulus: "Sebuah pesan berantai di grup percakapan pelajar menyebutkan bahwa besok sekolah diliburkan karena ada perbaikan jalan, padahal pengumuman resmi dari madrasah belum pernah dikeluarkan. Nabila tidak langsung menyebarkan pesan tersebut. Ia mengecek kebenarannya ke papan pengumuman resmi dan bertanya kepada wali kelas. Setelah memastikan pesan itu tidak benar, Nabila mengingatkan teman-temannya agar tidak menyebarkan kabar bohong atau menyembunyikan informasi resmi yang sebenarnya dari madrasah.",
+        prompt: "Berdasarkan kisah Nabila tersebut, manakah pernyataan yang tepat mengenai hubungan antara sikap Nabila dengan sifat wajib dan sifat mustahil Rasul? Pilih semua jawaban yang benar!",
+        options: [
+          "Menolak menyebarkan berita bohong merupakan wujud meneladani sifat Shiddiq dan menjauhi sifat Kadzib",
+          "Menyampaikan pengumuman resmi madrasah apa adanya mencerminkan sifat Tabligh dan menghindari Kitman",
+          "Menyembunyikan pengumuman resmi demi bercanda dengan teman termasuk perilaku meneladani sifat Jaiz",
+          "Memeriksa kebenaran informasi sebelum bertindak menunjukkan penerapan sifat Fathanah"
+        ],
+        correct: [0, 1, 3],
+        explanation: "Opsi 1 benar karena menjauhi kebohongan (Kadzib) adalah bagian dari sifat Shiddiq (jujur/benar). Opsi 2 benar karena menyampaikan kebenaran tanpa menutup-nutupi adalah sifat Tabligh (lawan Kitman). Opsi 4 benar karena tabayyun/memeriksa fakta memakai kecerdasan akal (Fathanah). Opsi 3 salah karena menyembunyikan kebenaran adalah sifat Kitman, bukan sifat Jaiz.",
+        value: "Budaya tabayyun (memeriksa kebenaran berita) adalah wujud nyata meneladani sifat Shiddiq dan Fathanah di era digital."
+      },
+      {
+        id: 5,
+        zone: 0,
+        topic: "Sifat Rasul",
+        type: "BS",
+        difficulty: "Sedang",
+        stimulus: "Para Rasul diutus Allah Swt. untuk membimbing umat manusia menuju jalan keselamatan. Oleh karena itu, mustahil seorang Rasul bersifat Kadzib (berdusta), Khianat (berkhianat), Kitman (menyembunyikan wahyu), maupun Baladah (bodoh). Jika seorang Rasul memiliki salah satu saja dari empat sifat mustahil tersebut, maka umat manusia tidak akan dapat mempercayai kebenaran ajaran agama yang dibawanya.",
+        prompt: "Tentukan apakah setiap pernyataan berikut Benar atau Salah berdasarkan bacaan dan pemahaman sifat Rasul!",
+        statements: [
+          { text: "Apabila ada orang yang mengaku nabi tetapi terbukti berdusta dan menyembunyikan ajaran, maka ia bukan Rasul Allah.", answer: true },
+          { text: "Sifat Kitman berarti menyampaikan seluruh wahyu Allah kepada umat meskipun menghadapi tantangan berat.", answer: false },
+          { text: "Kecerdasan para Rasul (Fathanah) diperlukan untuk menjelaskan wahyu Allah dan menjawab persoalan umat dengan bijak.", answer: true },
+          { text: "Semua sifat wajib Rasul berjumlah empat, sedangkan sifat mustahilnya berjumlah dua saja.", answer: false }
+        ],
+        explanation: "Pernyataan 1 Benar karena Rasul mustahil bersifat Kadzib dan Kitman. Pernyataan 2 Salah karena arti tersebut adalah definisi Tabligh, sedangkan Kitman berarti menyembunyikan. Pernyataan 3 Benar sesuai fungsi sifat Fathanah. Pernyataan 4 Salah karena sifat wajib dan sifat mustahil Rasul masing-masing berjumlah empat yang saling berlawanan.",
+        value: "Keyakinan terhadap sifat wajib dan mustahil Rasul memperkokoh keimanan kita terhadap kebenaran risalah Islam."
+      },
+
+      /* ==================== ZONA 2: SAHABAT NABI (5 SOAL: 2 PG, 1 MCMA, 2 B/S) ==================== */
+      {
+        id: 6,
+        zone: 1,
+        topic: "Sahabat Nabi",
+        type: "PG",
+        difficulty: "Mudah",
+        stimulus: "Dalam kajian sejarah Islam di mushala sekolah, Ustadz Ridwan menjelaskan bahwa para Sahabat Nabi Muhammad Saw. adalah generasi terbaik yang hidup bersama Rasulullah Saw., beriman kepada beliau, serta wafat dalam keadaan Islam. Merekalah yang menyaksikan langsung turunnya ayat-ayat Al-Qur'an, menghafalkannya, mencatatnya, dan mempraktikkan sunnah Rasulullah Saw. dalam kehidupan sehari-hari sebelum diwariskan kepada generasi Tabi'in.",
+        prompt: "Berdasarkan bacaan tersebut, alasan utama umat Islam Ahlussunnah wal Jamaah wajib menghormati dan mengikuti jejak para Sahabat Nabi Muhammad Saw. adalah ....",
+        options: [
+          "Para Sahabat merupakan saksi langsung wahyu dan perantara utama sampainya Al-Qur'an serta sunnah kepada umat Islam",
+          "Para Sahabat memiliki kekayaan harta yang melimpah di seluruh wilayah Jazirah Arab",
+          "Seluruh Sahabat Nabi diangkat menjadi raja di berbagai negara setelah wafatnya Rasulullah Saw.",
+          "Para Sahabat menciptakan syariat baru yang berbeda dari ajaran Rasulullah Saw."
+        ],
+        correct: 0,
+        explanation: "Sebagaimana dijelaskan dalam stimulus, para Sahabat adalah generasi yang menyaksikan langsung turunnya Al-Qur'an dan belajar langsung dari Rasulullah Saw., sehingga merekalah mata rantai utama yang menjaga dan menyampaikan ajaran Islam kepada generasi berikutnya.",
+        value: "Menghormati para Sahabat Nabi merupakan wujud rasa syukur atas terjaganya kemurnian Al-Qur'an dan sunnah hingga sampai kepada kita."
+      },
+      {
+        id: 7,
+        zone: 1,
+        topic: "Sahabat Nabi",
+        type: "PG",
+        difficulty: "Sedang",
+        stimulus: "Ketika terjadi bencana banjir di desa tetangga, siswa-siswi kelas VI MI Darul Ulum berinisiatif mengumpulkan bantuan. Hafiz menyumbangkan sebagian uang tabungannya, sedangkan Aisyah dan teman-temannya membantu menyiapkan paket makanan dan pakaian layak pakai dengan penuh keikhlasan. Wali kelas memuji kekompakan mereka dan mengingatkan teladan persaudaraan kaum Muhajirin dan Anshar di Madinah yang saling menolong di saat kesusahan.",
+        prompt: "Nilai keteladanan Sahabat Nabi Muhammad Saw. yang dipraktikkan oleh siswa-siswi MI Darul Ulum dalam kisah tersebut adalah ....",
+        options: [
+          "Semangat berlomba-lomba mengumpulkan pujian dari warga desa sekitar",
+          "Sikap ukhuwah Islamiyah, kedermawanan, dan kepedulian membantu saudara yang tertimpa musibah",
+          "Keinginan untuk menggantikan tugas pemerintah desa dalam menangani bencana",
+          "Kebiasaan menyimpan seluruh harta pribadi demi keamanan diri sendiri"
+        ],
+        correct: 1,
+        explanation: "Persaudaraan kaum Muhajirin dan Anshar menunjukkan pengorbanan, kedermawanan, dan kepedulian sosial (ukhuwah Islamiyah) yang luar biasa. Tindakan Hafiz dan Aisyah yang ikhlas berbagi kepada korban banjir mencerminkan teladan agung tersebut.",
+        value: "Ukhuwah Islamiyah tidak hanya diucapkan, tetapi dibuktikan melalui kepedulian nyata saat saudara kita membutuhkan pertolongan."
+      },
+      {
+        id: 8,
+        zone: 1,
+        topic: "Sahabat Nabi",
+        type: "MCMA",
+        difficulty: "Sulit",
+        stimulus: "Dalam pelajaran Ke-NU-an, siswa kelas VI mempelajari peran penting Khulafaur Rasyidin dalam menjaga keutuhan umat Islam. Abu Bakar Ash-Shiddiq r.a. dengan keteguhan hatinya memerangi kemurtadan dan memulai pengumpulan mushaf Al-Qur'an. Umar bin Khattab r.a. menegakkan keadilan hukum dan menata administrasi negara. Utsman bin Affan r.a. berjasa menyatukan bacaan mushaf Al-Qur'an standar, sedangkan Ali bin Abi Thalib r.a. dikenal luas karena kedalaman ilmu dan kebijaksanaannya.",
+        prompt: "Berdasarkan bacaan di atas, manakah pernyataan yang tepat mengenai kontribusi dan keteladanan Khulafaur Rasyidin? Pilih semua jawaban yang benar!",
+        options: [
+          "Pengumpulan dan penyatuan mushaf Al-Qur'an pada masa Abu Bakar r.a. dan Utsman bin Affan r.a. menjaga persatuan umat Islam",
+          "Keadilan Umar bin Khattab r.a. dan keluasan ilmu Ali bin Abi Thalib r.a. menjadi pedoman kepemimpinan yang amanah",
+          "Keempat Khulafaur Rasyidin memiliki peran yang saling melengkapi dalam merawat ajaran Islam setelah wafatnya Nabi Muhammad Saw.",
+          "Setiap khalifah mengganti isi Al-Qur'an agar sesuai dengan adat istiadat daerah masing-masing"
+        ],
+        correct: [0, 1, 2],
+        explanation: "Opsi 1 benar karena jasa kodifikasi Al-Qur'an oleh Abu Bakar r.a. dan standardisasi mushaf oleh Utsman r.a. menyelamatkan kesatuan bacaan umat. Opsi 2 benar karena keadilan Umar r.a. dan keilmuan Ali r.a. adalah teladan kepemimpinan Islam. Opsi 3 benar karena kontribusi mereka saling melengkapi. Opsi 4 salah karena isi Al-Qur'an terjaga murni tanpa perubahan.",
+        value: "Meneladani Khulafaur Rasyidin mengajarkan kita untuk mencintai Al-Qur'an, bersikap adil, dan bersungguh-sungguh menuntut ilmu."
+      },
+      {
+        id: 9,
+        zone: 1,
+        topic: "Sahabat Nabi",
+        type: "BS",
+        difficulty: "Sedang",
+        stimulus: "Ahlussunnah wal Jamaah memiliki prinsip untuk selalu menghormati seluruh Sahabat Nabi Muhammad Saw., tidak mencela mereka, dan mengambil pelajaran dari kesetiaan mereka membela kebenaran. Apabila muncul perbedaan pendapat di antara para Sahabat dalam urusan ijtihad kenegaraan, umat Islam diajarkan untuk menjaga adab, berbaik sangka, dan mendoakan kebaikan bagi mereka semua.",
+        prompt: "Tentukan apakah setiap pernyataan berikut Benar atau Salah berdasarkan prinsip Ahlussunnah wal Jamaah tentang Sahabat Nabi!",
+        statements: [
+          { text: "Umat Islam dilarang mencela atau merendahkan kehormatan para Sahabat Nabi Muhammad Saw.", answer: true },
+          { text: "Kita hanya perlu menghormati satu orang Sahabat saja dan mengabaikan jasa Sahabat lainnya.", answer: false },
+          { text: "Menjaga adab dan berbaik sangka terhadap para Sahabat merupakan ciri akidah Ahlussunnah wal Jamaah.", answer: true }
+        ],
+        explanation: "Pernyataan 1 Benar karena Aswaja melarang mencela para Sahabat Nabi. Pernyataan 2 Salah karena seluruh Sahabat Nabi memiliki kemuliaan dan jasa dalam dakwah Islam. Pernyataan 3 Benar sesuai sikap adil dan beradab Aswaja terhadap generasi Sahabat.",
+        value: "Menjaga lisan dari mencela generasi saleh terdahulu adalah bagian dari adab mulia seorang pelajar Muslim."
+      },
+      {
+        id: 10,
+        zone: 1,
+        topic: "Sahabat Nabi",
+        type: "BS",
+        difficulty: "Mudah",
+        stimulus: "Di kelas VI, Dani dan teman-temannya sering berdiskusi sebelum menjawab pertanyaan guru. Dani teringat kisah para Sahabat Nabi yang sangat gemar bermusyawarah dan menghargai pendapat satu sama lain, meskipun memiliki latar belakang suku yang berbeda-beda seperti kaum Muhajirin dari Makkah dan kaum Anshar dari Madinah.",
+        prompt: "Tentukan Benar atau Salah untuk setiap pernyataan berikut berdasarkan teks tersebut!",
+        statements: [
+          { text: "Musyawarah dalam menyelesaikan masalah kelas merupakan sikap yang sesuai dengan teladan para Sahabat Nabi.", answer: true },
+          { text: "Perbedaan asal daerah menjadi alasan bagi kaum Muhajirin dan Anshar untuk saling bermusuhan.", answer: false },
+          { text: "Menghargai pendapat teman saat berdiskusi mencerminkan sikap persaudaraan yang dicontohkan para Sahabat.", answer: true }
+        ],
+        explanation: "Pernyataan 1 Benar karena para Sahabat mengutamakan musyawarah. Pernyataan 2 Salah karena perbedaan asal daerah justru dipersatukan oleh iman dan ukhuwah. Pernyataan 3 Benar sebagai penerapan nilai musyawarah dan saling menghormati.",
+        value: "Perbedaan suku maupun latar belakang bukanlah penghalang untuk bersatu dalam kebaikan dan prestasi."
+      },
+
+      /* ==================== ZONA 3: ULAMA ASWAJA (5 SOAL: 1 PG, 2 MCMA, 2 B/S) ==================== */
+      {
+        id: 11,
+        zone: 2,
+        topic: "Ulama Aswaja",
+        type: "PG",
+        difficulty: "Sedang",
+        stimulus: "Saat belajar tata cara shalat dan wudhu di madrasah, Farhan bertanya kepada gurunya mengapa kita perlu mengikuti penjelasan para ulama mazhab dan kyai pesantren, padahal terjemahan Al-Qur'an sudah tersedia di buku maupun aplikasi ponsel. Gurunya menjelaskan bahwa memahami hukum syariat secara utuh memerlukan penguasaan bahasa Arab, ilmu tafsir, ilmu hadis, dan ushul fikih yang mendalam. Para ulama Ahlussunnah wal Jamaah memiliki sanad keilmuan yang bersambung dari guru ke guru hingga Rasulullah Saw.",
+        prompt: "Berdasarkan penjelasan guru dalam bacaan tersebut, mengapa mengikuti ulama Ahlussunnah wal Jamaah sangat penting bagi umat Islam?",
+        options: [
+          "Karena ulama memiliki sanad keilmuan yang jelas dan pemahaman mendalam sehingga menghindarkan umat dari salah menafsirkan dalil",
+          "Karena umat Islam dilarang membaca terjemahan Al-Qur'an di rumah maupun di sekolah",
+          "Karena setiap ulama membuat aturan ibadah yang bertentangan dengan sunnah Rasulullah Saw.",
+          "Karena hanya orang yang tinggal di luar negeri saja yang boleh belajar ilmu agama"
+        ],
+        correct: 0,
+        explanation: "Bacaan menjelaskan bahwa memahami hukum agama secara tepat membutuhkan perangkat ilmu yang mendalam serta sanad keilmuan yang bersambung hingga Rasulullah Saw., yang dimiliki oleh para ulama Ahlussunnah wal Jamaah.",
+        value: "Belajar agama kepada guru dan ulama yang jelas sanad keilmuannya membuat ibadah kita lebih tenang, terarah, dan terjaga dari kekeliruan."
+      },
+      {
+        id: 12,
+        zone: 2,
+        topic: "Ulama Aswaja",
+        type: "MCMA",
+        difficulty: "Sedang",
+        stimulus: "Dalam kegiatan pesantren kilat Ramadhan, siswa kelas VI diajak mengenal karakter dakwah para ulama Ahlussunnah wal Jamaah an-Nahdliyah di Nusantara. Para ulama tersebut mengajarkan sikap tawassuth (moderat/jalan tengah), tawazun (seimbang), tasamuh (toleran), dan i'tidal (tegak lurus/adil). Dengan pendekatan yang ramah dan menghargai tradisi masyarakat yang tidak bertentangan dengan syariat, ajaran Islam dapat diterima dengan damai oleh masyarakat Indonesia.",
+        prompt: "Berdasarkan stimulus di atas, manakah prinsip-prinsip sikap kemasyarakatan ulama Ahlussunnah wal Jamaah yang patut diteladani siswa dalam kehidupan sehari-hari? Pilih semua jawaban yang benar!",
+        options: [
+          "Tawassuth, yaitu bersikap moderat dan tidak ekstrem dalam beragama maupun bergaul",
+          "Tasamuh, yaitu menghormati perbedaan pendapat dan hidup rukun dengan sesama",
+          "Tawazun, yaitu menjaga keseimbangan antara ibadah kepada Allah dan kepedulian kepada sesama manusia",
+          "Memaksakan pendapat pribadi kepada teman dengan cara kasar agar dianggap paling benar"
+        ],
+        correct: [0, 1, 2],
+        explanation: "Opsi 1 (Tawassuth), Opsi 2 (Tasamuh), dan Opsi 3 (Tawazun) merupakan prinsip utama Ahlussunnah wal Jamaah an-Nahdliyah yang dijelaskan dalam stimulus. Opsi 4 salah karena sikap memaksa dan kasar bertentangan dengan ajaran dakwah ramah para ulama.",
+        value: "Sikap moderat, seimbang, dan toleran menjadikan pelajar NU mampu membawa kedamaian di lingkungan sekolah maupun masyarakat."
+      },
+      {
+        id: 13,
+        zone: 2,
+        topic: "Ulama Aswaja",
+        type: "MCMA",
+        difficulty: "Sulit",
+        stimulus: "Di era internet saat ini, banyak video ceramah singkat beredar di media sosial. Siska ingin mempelajari tata cara zakat fitrah untuk tugas sekolahnya. Ia melihat dua sumber: sumber pertama berasal dari akun anonim tanpa menyebutkan nama guru atau rujukan kitab yang jelas, sedangkan sumber kedua disampaikan oleh seorang ulama pesantren yang dikenal keilmuannya, merujuk pada kitab fikih muktabar, dan memiliki sanad keilmuan yang dapat dipertanggungjawabkan.",
+        prompt: "Sebagai siswa yang memahami ajaran Ahlussunnah wal Jamaah, langkah tepat apa saja yang seharusnya dilakukan Siska? Pilih semua jawaban yang benar!",
+        options: [
+          "Memilih penjelasan dari ulama yang jelas guru, rujukan kitab, dan sanad keilmuannya",
+          "Mengonfirmasi kembali hasil catatannya kepada guru mata pelajaran agama di madrasah",
+          "Langsung mempercayai akun anonim karena tampilannya lebih singkat dan menghibur",
+          "Berhati-hati dalam mengambil rujukan ilmu agama agar tidak tersesat oleh informasi yang keliru"
+        ],
+        correct: [0, 1, 3],
+        explanation: "Opsi 1, 2, dan 4 mencerminkan kehati-hatian dalam mencari ilmu agama sesuai tradisi sanad Ahlussunnah wal Jamaah, yaitu berguru kepada ulama yang jelas rujukan dan sanadnya serta berkonsultasi dengan guru di sekolah. Opsi 3 keliru karena mengambil ilmu dari sumber anonim tanpa kejelasan sanad berisiko menimbulkan kesalahan pemahaman.",
+        value: "Ilmu agama adalah bagian dari iman, maka pilihlah guru dan sumber belajar yang jelas sanad serta keilmuannya."
+      },
+      {
+        id: 14,
+        zone: 2,
+        topic: "Ulama Aswaja",
+        type: "BS",
+        difficulty: "Mudah",
+        stimulus: "Ulama sering disebut sebagai pewaris para Nabi (Waratsatul Anbiya). Mereka tidak mewariskan harta benda, melainkan mewariskan ilmu agama, keteladanan akhlak, dan bimbingan ibadah. Oleh karena itu, santri dan pelajar Nahdlatul Ulama diajarkan untuk memuliakan para ulama dan guru dengan bersikap sopan, mendengarkan nasihatnya, serta mengamalkan ilmu yang diajarkan.",
+        prompt: "Tentukan apakah setiap pernyataan berikut Benar atau Salah berdasarkan bacaan di atas!",
+        statements: [
+          { text: "Ulama disebut pewaris para Nabi karena meneruskan tugas membimbing umat dengan ilmu agama.", answer: true },
+          { text: "Memuliakan guru dan ulama cukup dilakukan dengan memujinya tanpa perlu mengamalkan ilmunya.", answer: false },
+          { text: "Bersikap sopan santun kepada guru merupakan cerminan adab pelajar Ahlussunnah wal Jamaah.", answer: true }
+        ],
+        explanation: "Pernyataan 1 Benar sesuai makna Waratsatul Anbiya dalam bacaan. Pernyataan 2 Salah karena penghormatan sejati kepada ulama diwujudkan dengan adab dan mengamalkan ilmu. Pernyataan 3 Benar sesuai budaya adab pelajar NU.",
+        value: "Keberkahan ilmu tumbuh dari adab yang baik dan penghormatan yang tulus kepada para guru serta ulama."
+      },
+      {
+        id: 15,
+        zone: 2,
+        topic: "Ulama Aswaja",
+        type: "BS",
+        difficulty: "Sulit",
+        stimulus: "Dalam tradisi Ahlussunnah wal Jamaah an-Nahdliyah, umat Islam mengikuti salah satu dari empat mazhab fikih yang muktabar (Hanafi, Maliki, Syafi'i, dan Hanbali) dalam beribadah, mengikuti Imam Abu Hasan Al-Asy'ari dan Imam Abu Manshur Al-Maturidi dalam bidang akidah, serta mengikuti Imam Al-Ghazali dan Imam Junaid Al-Baghdadi dalam bidang tasawuf atau penyucian hati.",
+        prompt: "Tentukan apakah setiap pernyataan berikut Benar atau Salah berdasarkan kerangka keilmuan Ahlussunnah wal Jamaah tersebut!",
+        statements: [
+          { text: "Ajaran Ahlussunnah wal Jamaah mencakup tiga bidang utama secara utuh, yaitu akidah, fikih, dan tasawuf.", answer: true },
+          { text: "Dalam bidang akidah, Ahlussunnah wal Jamaah mengikuti pemikiran Imam Abu Hasan Al-Asy'ari dan Imam Abu Manshur Al-Maturidi.", answer: true },
+          { text: "Mengikuti salah satu dari empat mazhab fikih berarti menganggap tiga mazhab lainnya salah dan sesat.", answer: false },
+          { text: "Tasawuf dalam Ahlussunnah wal Jamaah bertujuan membina akhlak mulia dan kebersihan hati dalam beribadah.", answer: true }
+        ],
+        explanation: "Pernyataan 1 Benar (akidah, fikih, tasawuf). Pernyataan 2 Benar (Imam Al-Asy'ari dan Imam Al-Maturidi). Pernyataan 3 Salah karena keempat mazhab fikih semuanya diakui (muktabar) dan saling menghormati. Pernyataan 4 Benar sesuai tujuan tasawuf Imam Al-Ghazali.",
+        value: "Keutuhan akidah, fikih, dan akhlak menjadikan ajaran Ahlussunnah wal Jamaah seimbang antara lahir dan batin."
+      },
+
+      /* ==================== ZONA 4: TABARUKAN (5 SOAL: 2 PG, 2 MCMA, 1 B/S) ==================== */
+      {
+        id: 16,
+        zone: 3,
+        topic: "Tabarukan",
+        type: "PG",
+        difficulty: "Mudah",
+        stimulus: "Menjelang ujian akhir madrasah, seluruh siswa kelas VI mengikuti kegiatan doa bersama dan istighotsah yang dipimpin oleh Kyai Ahmad. Seusai kegiatan, siswa-siswa bersalaman dengan beliau untuk memohon doa restu dan nasihat belajar. Guru pembimbing menjelaskan bahwa mengharap bertambahnya kebaikan dan keberkahan dari Allah Swt. melalui doa orang saleh, majelis ilmu, dan amal kebaikan dalam tradisi Ahlussunnah wal Jamaah disebut tabarukan.",
+        prompt: "Berdasarkan bacaan tersebut, pengertian tabarukan yang benar menurut pemahaman Ahlussunnah wal Jamaah adalah ....",
+        options: [
+          "Mengharap bertambahnya kebaikan dan keberkahan dari Allah Swt. melalui perantara amal saleh, majelis ilmu, atau orang-orang yang dekat dengan Allah",
+          "Meyakini bahwa benda atau manusia memiliki kekuatan mandiri yang dapat mengabulkan doa tanpa izin Allah Swt.",
+          "Menggantikan kewajiban belajar dan shalat lima waktu cukup dengan bersalaman kepada tokoh masyarakat",
+          "Mengumpulkan benda-benda antik untuk disembah agar memperoleh keberuntungan"
+        ],
+        correct: 0,
+        explanation: "Dalam pemahaman Ahlussunnah wal Jamaah, tabarukan adalah memohon bertambahnya kebaikan (ziyadatul khair) kepada Allah Swt. dengan bertawassul atau mengambil sebab kebaikan melalui majelis ilmu, Al-Qur'an, dan doa orang-orang saleh, dengan tetap meyakini bahwa pemberi berkah hakiki hanyalah Allah Swt.",
+        value: "Tabarukan yang benar selalu menguatkan ketauhidan kepada Allah Swt. dan mendorong kita semakin rajin beribadah serta belajar."
+      },
+      {
+        id: 17,
+        zone: 3,
+        topic: "Tabarukan",
+        type: "PG",
+        difficulty: "Sulit",
+        stimulus: "Saat berziarah ke makam salah satu wali penyebar Islam di Pulau Jawa bersama rombongan madrasah, Dimas melihat sebagian pengunjung membaca Al-Qur'an, bertahlil, dan berdoa kepada Allah Swt. Namun, ada seorang pengunjung lain yang mengusap-usap batu nisan sambil meminta langsung kepada makam tersebut agar dagangannya laris. Pembina rombongan segera mengingatkan Dimas agar menjaga akidah yang lurus saat berziarah.",
+        prompt: "Analisis yang paling tepat mengenai perbedaan kedua perilaku pengunjung makam dalam cerita tersebut adalah ....",
+        options: [
+          "Membaca Al-Qur'an dan berdoa kepada Allah di tempat bersejarah adalah tabarukan yang benar, sedangkan meminta langsung kepada batu nisan adalah perbuatan keliru yang merusak tauhid",
+          "Kedua perilaku tersebut sama-sama dibenarkan asalkan dilakukan bersama rombongan sekolah",
+          "Ziarah kubur sebaiknya dilarang total agar tidak ada orang yang berdoa kepada Allah Swt.",
+          "Mengusap batu nisan sambil meminta rezeki kepadanya adalah contoh tabarukan yang dianjurkan ulama"
+        ],
+        correct: 0,
+        explanation: "Dalam ajaran Aswaja, berziarah untuk mengingat akhirat, mendoakan ahli kubur, serta bertabaruk dengan membaca Al-Qur'an dan berdoa kepada Allah Swt. adalah amalan mulia. Sebaliknya, meminta pertolongan secara langsung kepada batu atau makhluk selain Allah menyimpang dari akidah tauhid.",
+        value: "Pemahaman akidah yang benar membimbing kita menjaga kemurnian tauhid sekaligus tetap memuliakan sejarah perjuangan para wali dan ulama."
+      },
+      {
+        id: 18,
+        zone: 3,
+        topic: "Tabarukan",
+        type: "MCMA",
+        difficulty: "Sedang",
+        stimulus: "Setiap pagi sebelum pelajaran dimulai, siswa-siswi MI Nurul Iman membiasakan diri membaca Al-Qur'an bersama, menyimak nasihat guru, dan membantu membersihkan mushala sekolah. Ibu Guru menyampaikan bahwa kegiatan tersebut merupakan cara nyata meraih keberkahan ilmu dan waktu. Keberkahan akan hadir apabila seseorang ikhlas beramal dan menghormati sumber-sumber kebaikan yang diajarkan syariat.",
+        prompt: "Manakah contoh penerapan tabarukan yang benar dalam kehidupan pelajar sehari-hari? Pilih semua jawaban yang benar!",
+        options: [
+          "Membaca dan mengamalkan Al-Qur'an setiap hari untuk meraih keberkahan hidup",
+          "Menghadiri majelis ilmu dan mendengarkan nasihat guru dengan penuh adab",
+          "Memohon doa restu orang tua dan guru sebelum mengikuti ujian sekolah",
+          "Tidak perlu belajar menghadapi ujian karena merasa cukup hanya membawa pulpen milik teman yang pintar"
+        ],
+        correct: [0, 1, 2],
+        explanation: "Opsi 1, 2, dan 3 adalah bentuk tabarukan yang benar melalui Al-Qur'an, majelis ilmu, dan doa restu orang tua/guru yang dibarengi ikhtiar. Opsi 4 salah karena tabarukan tidak pernah membenarkan sikap malas belajar dan bergantung pada benda secara keliru.",
+        value: "Keberkahan ilmu diperoleh melalui perpaduan antara ikhtiar belajar yang sungguh-sungguh, adab kepada guru, dan doa kepada Allah Swt."
+      },
+      {
+        id: 19,
+        zone: 3,
+        topic: "Tabarukan",
+        type: "MCMA",
+        difficulty: "Sulit",
+        stimulus: "Dalam kajian Ke-NU-an kelas VI, dibahas bahwa para Sahabat Nabi dahulu sering bertabaruk dengan rambut, keringat, atau bekas air wudhu Rasulullah Saw. sebagai bentuk kecintaan dan keyakinan bahwa Allah Swt. menurunkan berkah melalui kekasih-Nya. Para ulama Ahlussunnah wal Jamaah menjelaskan bahwa praktik tersebut memiliki dasar dalil yang kuat selama keyakinan di dalam hati tetap tertuju sepenuhnya kepada Allah Swt. sebagai Sang Pencipta manfaat.",
+        prompt: "Berdasarkan bacaan tersebut, manakah syarat-syarat agar praktik tabarukan tetap sesuai dengan ajaran Islam? Pilih semua jawaban yang benar!",
+        options: [
+          "Meyakini bahwa hanya Allah Swt. yang memiliki kekuasaan memberi berkah dan manfaat",
+          "Menggunakan cara-cara yang dibenarkan syariat seperti doa, membaca Al-Qur'an, dan memuliakan ulama",
+          "Tetap menjalankan kewajiban ibadah serta berusaha secara lahiriah dengan sungguh-sungguh",
+          "Menganggap perantara tabarukan memiliki kekuatan gaib yang terlepas dari kehendak Allah Swt."
+        ],
+        correct: [0, 1, 2],
+        explanation: "Opsi 1, 2, dan 3 merupakan batasan syar'i tabarukan dalam Ahlussunnah wal Jamaah: tauhid murni kepada Allah, cara yang sesuai syariat, dan tidak meninggalkan ikhtiar/ibadah wajib. Opsi 4 keliru karena bertentangan dengan akidah tauhid.",
+        value: "Tauhid yang lurus adalah fondasi utama dalam setiap amalan keagamaan Ahlussunnah wal Jamaah."
+      },
+      {
+        id: 20,
+        zone: 3,
+        topic: "Tabarukan",
+        type: "BS",
+        difficulty: "Sedang",
+        stimulus: "Berkah (barakah) menurut para ulama berarti tetapnya kebaikan ilahi pada sesuatu atau bertambahnya nilai kebaikan dan manfaat. Waktu yang berkah membuat seorang siswa mampu memanfaatkan jam belajarnya dengan tenang dan paham, sedangkan ilmu yang berkah mendorong pemiliknya semakin rendah hati dan bermanfaat bagi sesama.",
+        prompt: "Tentukan apakah setiap pernyataan berikut Benar atau Salah berdasarkan bacaan tentang keberkahan tersebut!",
+        statements: [
+          { text: "Tanda ilmu yang berkah adalah bertambahnya kerendahan hati dan manfaat bagi orang lain.", answer: true },
+          { text: "Tabarukan bertujuan agar seseorang menjadi sombong karena merasa lebih mulia daripada teman-temannya.", answer: false },
+          { text: "Memuliakan kitab ilmu dan menjaga kebersihan tempat belajar termasuk adab dalam mencari keberkahan ilmu.", answer: true }
+        ],
+        explanation: "Pernyataan 1 Benar sesuai penjelasan dampak ilmu yang berkah dalam bacaan. Pernyataan 2 Salah karena berkah melahirkan kerendahan hati, bukan kesombongan. Pernyataan 3 Benar sebagai wujud adab penuntut ilmu.",
+        value: "Merawat buku pelajaran, kitab, dan ruang kelas dengan bersih adalah kebiasaan sederhana yang mengundang keberkahan ilmu."
+      },
+
+      /* ==================== ZONA 5: IMAM ABU HASAN AL-ASY'ARI (3 SOAL: 1 PG, 1 MCMA, 1 B/S) ==================== */
+      {
+        id: 21,
+        zone: 4,
+        topic: "Imam Abu Hasan Al-Asy'ari",
+        type: "PG",
+        difficulty: "Sedang",
+        stimulus: "Imam Abu Hasan Ali bin Ismail Al-Asy'ari lahir di Kota Basrah, Irak, pada tahun 260 Hijriah. Pada masa mudanya, beliau mempelajari ilmu kalam dari ayah tirinya yang merupakan tokoh aliran Mu'tazilah. Namun, setelah merenung secara mendalam dan menelaah Al-Qur'an serta Hadis dengan jernih, beliau menyadari adanya kekeliruan pada paham yang terlalu mendewakan akal di atas wahyu. Beliau kemudian mengumumkan di Masjid Basrah bahwa dirinya kembali sepenuhnya kepada ajaran Al-Qur'an, Sunnah Nabi, dan pemahaman para Sahabat.",
+        prompt: "Berdasarkan biografi singkat tersebut, sikap keteladanan utama Imam Abu Hasan Al-Asy'ari yang patut dicontoh oleh pelajar adalah ....",
+        options: [
+          "Keberanian mencari kebenaran ilmiah dan keteguhan meninggalkan pemahaman keliru demi kembali kepada Al-Qur'an dan Sunnah",
+          "Sikap mudah menyerah ketika menghadapi perdebatan ilmu di dalam kelas",
+          "Menolak penggunaan akal pikiran sama sekali dalam memahami ayat-ayat Al-Qur'an",
+          "Mengutamakan pendapat pribadi meskipun bertentangan dengan ajaran para Sahabat Nabi"
+        ],
+        correct: 0,
+        explanation: "Imam Abu Hasan Al-Asy'ari menunjukkan kejujuran intelektual dan keberanian moral yang tinggi: beliau bersedia mengoreksi pemikiran lamanya setelah menemukan kebenaran yang selaras dengan Al-Qur'an, Sunnah, dan pemahaman para Sahabat.",
+        value: "Seorang pencari ilmu sejati selalu terbuka terhadap kebenaran dan berani memperbaiki kekeliruan dengan lapang dada."
+      },
+      {
+        id: 22,
+        zone: 4,
+        topic: "Imam Abu Hasan Al-Asy'ari",
+        type: "MCMA",
+        difficulty: "Sulit",
+        stimulus: "Dalam sejarah pemikiran Islam, Imam Abu Hasan Al-Asy'ari berjasa besar merumuskan metode jalan tengah (tawassuth) dalam bidang akidah. Di satu sisi, ada kelompok yang menolak penggunaan akal sama sekali sehingga memahami ayat sifat Allah secara kaku. Di sisi lain, ada kelompok yang mengutamakan akal secara berlebihan hingga menolak dalil wahyu yang sahih. Imam Al-Asy'ari memadukan dalil naqli (Al-Qur'an dan Hadis) sebagai pedoman utama dengan dalil aqli (akal sehat) sebagai penguat.",
+        prompt: "Berdasarkan bacaan di atas, manakah kontribusi besar Imam Abu Hasan Al-Asy'ari bagi umat Islam? Pilih semua jawaban yang benar!",
+        options: [
+          "Menjaga akidah Ahlussunnah wal Jamaah dengan memadukan dalil Al-Qur'an, Hadis, dan argumen akal sehat",
+          "Menjadi penengah di antara dua kelompok pemikiran yang saling bersikap ekstrem",
+          "Menulis berbagai karya penting di bidang akidah seperti kitab Al-Ibanah dan Maqalat al-Islamiyyin",
+          "Melarang umat Islam mempelajari ilmu pengetahuan dan logika berpikir"
+        ],
+        correct: [0, 1, 2],
+        explanation: "Opsi 1 dan 2 benar karena metode Asy'ariyah memadukan naqli dan aqli secara moderat. Opsi 3 benar karena kitab Al-Ibanah dan Maqalat al-Islamiyyin adalah karya masyhur beliau. Opsi 4 salah karena Imam Al-Asy'ari justru menggunakan argumen rasional yang sehat untuk membela akidah.",
+        value: "Akal sehat dan wahyu tidak pernah bertentangan apabila dipahami secara jernih dan proporsional."
+      },
+      {
+        id: 23,
+        zone: 4,
+        topic: "Imam Abu Hasan Al-Asy'ari",
+        type: "BS",
+        difficulty: "Mudah",
+        stimulus: "Imam Abu Hasan Al-Asy'ari merupakan salah satu keturunan dari Sahabat Nabi yang mulia, yaitu Abu Musa Al-Asy'ari r.a. Beliau wafat di Kota Baghdad pada tahun 324 Hijriah setelah mewariskan pokok-pokok akidah Ahlussunnah wal Jamaah, termasuk perumusan sifat-sifat wajib bagi Allah Swt. yang dipelajari di madrasah dan pesantren Nusantara hingga hari ini.",
+        prompt: "Tentukan apakah setiap pernyataan berikut Benar atau Salah berdasarkan riwayat hidup Imam Abu Hasan Al-Asy'ari!",
+        statements: [
+          { text: "Imam Abu Hasan Al-Asy'ari masih memiliki garis keturunan dari Sahabat Nabi Abu Musa Al-Asy'ari r.a.", answer: true },
+          { text: "Rumusan akidah Imam Abu Hasan Al-Asy'ari menjadi pegangan utama umat Islam Ahlussunnah wal Jamaah di Indonesia.", answer: true },
+          { text: "Imam Abu Hasan Al-Asy'ari lahir dan wafat di wilayah Benua Eropa.", answer: false }
+        ],
+        explanation: "Pernyataan 1 Benar (keturunan Abu Musa Al-Asy'ari r.a.). Pernyataan 2 Benar (akidah Asy'ariyah dianut mayoritas umat Islam Nusantara/NU). Pernyataan 3 Salah karena beliau lahir di Basrah dan wafat di Baghdad (Irak).",
+        value: "Mengenal biografi ulama besar menumbuhkan rasa bangga dan cinta terhadap warisan keilmuan Islam."
+      },
+
+      /* ==================== ZONA 6: IMAM SYAFI'I (3 SOAL) & IMAM AL-GHAZALI (4 SOAL) ==================== */
+      {
+        id: 24,
+        zone: 5,
+        topic: "Imam Syafi'i",
+        type: "PG",
+        difficulty: "Mudah",
+        stimulus: "Imam Muhammad bin Idris Asy-Syafi'i lahir di Gaza, Palestina, pada tahun 150 Hijriah dalam keadaan yatim. Meskipun hidup dalam keterbatasan ekonomi, semangat belajarnya sangat luar biasa. Sejak kecil beliau sudah hafal Al-Qur'an pada usia tujuh tahun dan hafal kitab Al-Muwaththa' karya Imam Malik pada usia sepuluh tahun. Ketika tidak mampu membeli kertas mahal, beliau menulis catatan ilmunya di atas tulang-tulang yang bersih dan potongan kulit.",
+        prompt: "Pelajaran terpenting dari kisah masa kecil Imam Syafi'i dalam bacaan tersebut bagi siswa kelas VI adalah ....",
+        options: [
+          "Keterbatasan biaya bukanlah penghalang untuk berprestasi apabila disertai kesungguhan dan kecintaan pada ilmu",
+          "Seseorang hanya bisa pandai jika memiliki buku dan alat tulis yang paling mahal",
+          "Menghafal pelajaran cukup dilakukan setelah dewasa tanpa perlu dibiasakan sejak kecil",
+          "Kesulitan ekonomi membuat seseorang wajar meninggalkan kewajiban menuntut ilmu"
+        ],
+        correct: 0,
+        explanation: "Kisah Imam Syafi'i yang hafal Al-Qur'an usia 7 tahun dan mencatat ilmu di media sederhana meski yatim dan serba terbatas membuktikan bahwa kemauan kuat dan ketekunan mengalahkan segala keterbatasan fasilitas.",
+        value: "Syukuri fasilitas belajar yang kita miliki hari ini dengan belajar tekun seperti semangat Imam Syafi'i."
+      },
+      {
+        id: 25,
+        zone: 5,
+        topic: "Imam Syafi'i",
+        type: "MCMA",
+        difficulty: "Sulit",
+        stimulus: "Dalam perjalanan ilmiahnya, Imam Syafi'i berguru kepada Imam Malik di Madinah serta murid-murid Imam Abu Hanifah di Irak, lalu menetap di Mesir pada akhir hayatnya. Menariknya, di Mesir Imam Syafi'i meninjau kembali beberapa pendapat fikihnya terdahulu (Qaul Qadim) dan merumuskan pendapat baru (Qaul Jadid) setelah melihat realitas sosial dan dalil-dalil tambahan yang beliau temukan. Beliau juga menyusun kitab Ar-Risalah sebagai peletak dasar ilmu Ushul Fikih.",
+        prompt: "Berdasarkan bacaan di atas, manakah pernyataan yang tepat tentang keilmuan dan keteladanan Imam Syafi'i? Pilih semua jawaban yang benar!",
+        options: [
+          "Imam Syafi'i adalah ulama yang merumuskan dasar ilmu Ushul Fikih melalui kitab Ar-Risalah",
+          "Adanya Qaul Qadim dan Qaul Jadid menunjukkan bahwa Imam Syafi'i sangat teliti dan objektif dalam menetapkan hukum sesuai dalil serta keadaan",
+          "Imam Syafi'i gemar melakukan perjalanan menuntut ilmu dan menghormati guru-gurunya dari berbagai negeri",
+          "Imam Syafi'i menolak berdiskusi dengan ulama mazhab lain karena merasa pendapatnya tidak mungkin berubah"
+        ],
+        correct: [0, 1, 2],
+        explanation: "Opsi 1 benar (kitab Ar-Risalah adalah fondasi Ushul Fikih). Opsi 2 benar (Qaul Qadim di Irak dan Qaul Jadid di Mesir menunjukkan objektivitas ilmiah beliau). Opsi 3 benar (beliau berguru ke Makkah, Madinah, Yaman, Irak, dan Mesir). Opsi 4 salah karena beliau dikenal rendah hati dan terbuka dalam berdiskusi ilmiah.",
+        value: "Keluasan wawasan lahir dari kesediaan belajar dari banyak guru dan sikap rendah hati menerima kebenaran."
+      },
+      {
+        id: 26,
+        zone: 5,
+        topic: "Imam Syafi'i",
+        type: "BS",
+        difficulty: "Sedang",
+        stimulus: "Imam Syafi'i terkenal sangat disiplin mengatur waktu malamnya menjadi tiga bagian: sepertiga pertama untuk menulis ilmu, sepertiga kedua untuk melaksanakan shalat malam, dan sepertiga ketiga untuk beristirahat. Kebiasaan tersebut membuat beliau menghasilkan karya-karya besar seperti kitab Al-Umm sekaligus menjaga kedekatan spiritualnya dengan Allah Swt.",
+        prompt: "Tentukan apakah setiap pernyataan berikut Benar atau Salah berdasarkan bacaan tentang manajemen waktu Imam Syafi'i!",
+        statements: [
+          { text: "Imam Syafi'i membagi waktu malamnya secara seimbang antara menuntut ilmu, beribadah, dan beristirahat.", answer: true },
+          { text: "Menjaga kesehatan tubuh dengan istirahat yang cukup termasuk bagian dari disiplin diri yang dicontohkan Imam Syafi'i.", answer: true },
+          { text: "Imam Syafi'i menghabiskan seluruh malamnya untuk tidur tanpa pernah menulis kitab.", answer: false }
+        ],
+        explanation: "Pernyataan 1 Benar (sepertiga ilmu, sepertiga ibadah, sepertiga istirahat). Pernyataan 2 Benar karena beliau tetap memberi hak tubuh untuk istirahat. Pernyataan 3 Salah karena beliau produktif menulis kitab besar seperti Al-Umm.",
+        value: "Mengatur waktu harian antara belajar, beribadah, dan istirahat adalah kunci sukses pelajar berprestasi."
+      },
+      {
+        id: 27,
+        zone: 5,
+        topic: "Imam Al-Ghazali",
+        type: "PG",
+        difficulty: "Sedang",
+        stimulus: "Imam Abu Hamid Muhammad bin Muhammad Al-Ghazali lahir di Kota Thus, Persia (Iran), pada tahun 450 Hijriah. Karena kecerdasan dan kedalaman ilmunya yang luar biasa, beliau diangkat menjadi guru besar di Madrasah Nizhamiyah Baghdad pada usia yang masih sangat muda, yaitu sekitar 34 tahun, dan memperoleh gelar kehormatan Hujjatul Islam. Meski mencapai puncak ketenaran sebagai ilmuwan besar, beliau tetap merenung bahwa ilmu tidak boleh membuat hati menjadi sombong atau mengejar pujian manusia.",
+        prompt: "Berdasarkan kisah dalam bacaan tersebut, pesan moral paling utama yang dapat dipetik dari perjalanan hidup Imam Al-Ghazali adalah ....",
+        options: [
+          "Keberhasilan meraih ilmu dan kedudukan tinggi harus disertai keikhlasan niat dan kebersihan hati dari sifat sombong",
+          "Gelar kehormatan merupakan tujuan akhir yang paling utama dalam menuntut ilmu",
+          "Seseorang yang sudah menjadi guru besar tidak perlu lagi melakukan muhasabah atau introspeksi diri",
+          "Kepandaian seseorang diukur dari banyaknya pujian yang diterima dari orang lain"
+        ],
+        correct: 0,
+        explanation: "Meskipun bergelar Hujjatul Islam dan menjadi guru besar terkemuka di Baghdad, Imam Al-Ghazali mengingatkan pentingnya keikhlasan niat dan penyucian hati agar ilmu membawa keselamatan dunia akhirat, bukan kesombongan.",
+        value: "Semakin tinggi ilmu seseorang, semakin tawadhu' (rendah hati) dan ikhlas pula sikapnya di hadapan Allah dan sesama."
+      },
+      {
+        id: 28,
+        zone: 5,
+        topic: "Imam Al-Ghazali",
+        type: "MCMA",
+        difficulty: "Sulit",
+        stimulus: "Setelah meninggalkan jabatan mengajar yang megah di Baghdad, Imam Al-Ghazali melakukan perjalanan uzlah (menyepi untuk membersihkan jiwa) dan tafakur di Damaskus, Yerusalem, serta Makkah selama bertahun-tahun. Dari perenungan mendalam itulah lahir karya monumentalnya, kitab Ihya' Ulumuddin (Menghidupkan Kembali Ilmu-Ilmu Agama), yang memadukan pemahaman syariat lahiriah dengan keikhlasan batin dan akhlak mulia.",
+        prompt: "Berdasarkan bacaan tersebut, manakah pernyataan yang benar mengenai karya dan pemikiran Imam Al-Ghazali? Pilih semua jawaban yang benar!",
+        options: [
+          "Kitab Ihya' Ulumuddin mengajarkan keseimbangan antara pelaksanaan ibadah lahiriah dan kebersihan hati (batin)",
+          "Imam Al-Ghazali rela meninggalkan kenyamanan jabatan demi mencari ketenangan batin dan kedekatan kepada Allah Swt.",
+          "Dalam bidang tasawuf dan pembinaan akhlak, ajaran Imam Al-Ghazali menjadi rujukan utama umat Islam Ahlussunnah wal Jamaah",
+          "Imam Al-Ghazali mengajarkan bahwa kebersihan hati membuat seseorang tidak perlu lagi mengerjakan shalat dan puasa"
+        ],
+        correct: [0, 1, 2],
+        explanation: "Opsi 1, 2, dan 3 benar sesuai sejarah penulisan Ihya' Ulumuddin dan kedudukan Imam Al-Ghazali sebagai rujukan tasawuf sunni Aswaja. Opsi 4 salah karena tasawuf Imam Al-Ghazali sangat menekankan ketaatan penuh terhadap syariat (shalat, puasa, zakat).",
+        value: "Ibadah yang sempurna memadukan gerakan lahir yang benar sesuai fikih dengan hati yang khusyuk dan ikhlas."
+      },
+      {
+        id: 29,
+        zone: 5,
+        topic: "Imam Al-Ghazali",
+        type: "BS",
+        difficulty: "Mudah",
+        stimulus: "Dalam kitab Bidayatul Hidayah, Imam Al-Ghazali memberikan nasihat praktis bagi para pelajar. Beliau berpesan agar seorang murid memulai harinya dengan niat mencari ridha Allah, menjaga pandangan serta lisan dari hal yang tidak bermanfaat, menghormati guru, dan tidak menyia-nyiakan waktu untuk perbuatan sia-sia.",
+        prompt: "Tentukan apakah setiap pernyataan berikut Benar atau Salah berdasarkan nasihat Imam Al-Ghazali dalam bacaan di atas!",
+        statements: [
+          { text: "Menjaga lisan dari perkataan buruk termasuk adab penting seorang penuntut ilmu.", answer: true },
+          { text: "Nasihat Imam Al-Ghazali dalam Bidayatul Hidayah hanya ditujukan bagi orang lanjut usia dan tidak relevan bagi pelajar.", answer: false },
+          { text: "Meluruskan niat belajar karena Allah Swt. menjadikan aktivitas belajar bernilai ibadah.", answer: true }
+        ],
+        explanation: "Pernyataan 1 Benar (menjaga lisan adalah bagian adab pelajar). Pernyataan 2 Salah karena kitab Bidayatul Hidayah justru disusun sebagai panduan awal bagi para penuntut ilmu. Pernyataan 3 Benar karena niat ikhlas mengubah belajar menjadi ibadah.",
+        value: "Awali setiap kegiatan belajar di sekolah maupun di rumah dengan basmalah dan niat mencari ridha Allah Swt."
+      },
+      {
+        id: 30,
+        zone: 5,
+        topic: "Imam Al-Ghazali",
+        type: "BS",
+        difficulty: "Sedang",
+        stimulus: "Imam Al-Ghazali wafat di tanah kelahirannya, Kota Thus, pada tahun 505 Hijriah. Hingga akhir hayatnya, beliau tetap tekun mengajar dan membimbing masyarakat. Warisan pemikiran beliau bersama Imam Abu Hasan Al-Asy'ari dan Imam Syafi'i menjadi pilar penting pendidikan pesantren dan madrasah Ahlussunnah wal Jamaah di Nusantara.",
+        prompt: "Tentukan apakah setiap pernyataan berikut Benar atau Salah sebagai rangkuman keteladanan para ulama besar Ahlussunnah wal Jamaah!",
+        statements: [
+          { text: "Imam Al-Ghazali mengabdikan hidupnya untuk ilmu dan dakwah hingga akhir hayat di Kota Thus.", answer: true },
+          { text: "Pemikiran Imam Al-Asy'ari, Imam Syafi'i, dan Imam Al-Ghazali saling melengkapi dalam bidang akidah, fikih, dan akhlak.", answer: true },
+          { text: "Setelah selesai mempelajari ilmu agama, seorang pelajar boleh berhenti berbuat baik kepada sesama.", answer: false },
+          { text: "Meneladani para ulama dilakukan dengan rajin belajar, beribadah dengan benar, dan berakhlak mulia.", answer: true }
+        ],
+        explanation: "Pernyataan 1 Benar (beliau wafat di Thus tahun 505 H setelah mengabdi untuk ilmu). Pernyataan 2 Benar (sinergi akidah Asy'ari, fikih Syafi'i, dan tasawuf Al-Ghazali). Pernyataan 3 Salah karena ilmu justru harus diamalkan sepanjang hayat. Pernyataan 4 Benar sebagai kesimpulan nilai keteladanan ulama.",
+        value: "Selamat! Kamu telah menuntaskan seluruh perjalanan ilmu. Jadilah generasi penerus Ahlussunnah wal Jamaah yang berilmu, berakhlak mulia, dan cinta tanah air."
+      }
+    ];
+
+    /* =========================================================================
+       2. STATE MANAGEMENT & LOCAL STORAGE
+       ========================================================================= */
+    const STORAGE_KEY = "jejak_ulama_nusantara_3d_v1";
+
+    const gameState = {
+      character: "male", // 'male' or 'female'
+      currentZone: 0,
+      xp: 0,
+      coins: 0,
+      stars: 0,
+      answers: {}, // { [questionId]: { scoreRatio: 0..1, userSelection: any, attempts: number, completed: boolean } }
+      zoneBonuses: {}, // { [zoneId]: boolean }
+      settings: {
+        sound: true,
+        timer: false,
+        hq: true
+      }
+    };
+
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          Object.assign(gameState, parsed);
+          if (parsed.settings) Object.assign(gameState.settings, parsed.settings);
+        }
+      } catch (e) {
+        console.warn("Gagal memuat progres lokal:", e);
+      }
+      applySettingsToUI();
+      updateStartScreenProgress();
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(gameState));
+      } catch (e) {
+        console.warn("Gagal menyimpan progres lokal:", e);
+      }
+    }
+
+    function applySettingsToUI() {
+      document.getElementById("opt-sound").checked = !!gameState.settings.sound;
+      document.getElementById("opt-timer").checked = !!gameState.settings.timer;
+      document.getElementById("opt-hq").checked = !!gameState.settings.hq;
+      selectCharacter(gameState.character, false);
+    }
+
+    function updateStartScreenProgress() {
+      const completedCount = Object.values(gameState.answers).filter(a => a.completed).length;
+      const banner = document.getElementById("saved-progress-banner");
+      const label = document.getElementById("btn-start-label");
+      if (completedCount > 0) {
+        banner.classList.remove("hidden");
+        document.getElementById("saved-progress-text").textContent = `${completedCount}/30 soal`;
+        label.textContent = "LANJUTKAN PETUALANGAN";
+      } else {
+        banner.classList.add("hidden");
+        label.textContent = "MULAI PETUALANGAN";
+      }
+    }
+
+    /* =========================================================================
+       3. WEB AUDIO API (GENTLE HARMONIC SYNTH SFX)
+       ========================================================================= */
+    let audioCtx = null;
+
+    function playTone(freqs, duration = 0.25, type = "sine", volume = 0.12) {
+      if (!gameState.settings.sound) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        freqs.forEach((f, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(f, now + idx * 0.08);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.08);
+          gain.gain.exponentialRampToValueAtTime(volume, now + idx * 0.08 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.08);
+          osc.stop(now + idx * 0.08 + duration + 0.03);
+        });
+      } catch (e) {
+        // Ignore audio errors on restricted devices
+      }
+    }
+
+    const SFX = {
+      click: () => playTone([523.25], 0.12, "sine", 0.08),
+      jump: () => playTone([330, 440], 0.15, "triangle", 0.07),
+      openQuestion: () => playTone([440, 554.37, 659.25], 0.25, "sine", 0.1),
+      correct: () => playTone([523.25, 659.25, 783.99, 1046.5], 0.35, "triangle", 0.13),
+      partial: () => playTone([440, 523.25, 659.25], 0.28, "sine", 0.11),
+      wrong: () => playTone([329.63, 293.66], 0.3, "sine", 0.1),
+      portal: () => playTone([392.0, 493.88, 587.33, 783.99, 987.77], 0.45, "sine", 0.13)
+    };
+
+    /* =========================================================================
+       4. THREE.JS 3D WORLD, CHARACTERS, 6 ZONES & PORTALS
+       ========================================================================= */
+    let scene, camera, renderer, clock;
+    let playerGroup, playerParts = {};
+    let zoneGroup, portalGroup, particleSystem;
+    let pillarMeshes = []; // { mesh, ring, crystal, questionId, x, z }
+    let npcMeshData = null; // { group, x, z, data }
+    let portalData = null; // { x, z, unlocked }
+
+    // Player Physics & Control State
+    const playerState = {
+      x: 0,
+      y: 0,
+      z: 7,
+      vy: 0,
+      rotY: Math.PI,
+      isGrounded: true,
+      walkTime: 0,
+      celebrateTimer: 0,
+      autoTarget: null // { x, z, questionId }
+    };
+
+    const keys = { w: false, a: false, s: false, d: false, up: false, left: false, down: false, right: false };
+    let cameraYaw = 0;
+    let cameraPitch = 0.42;
+    let isDraggingCamera = false;
+    let prevPointer = { x: 0, y: 0 };
+    let raycaster, pointerNDC;
+
+    function init3D() {
+      const container = document.getElementById("canvas-container");
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x07152b);
+      scene.fog = new THREE.FogExp2(0x091b36, 0.022);
+
+      camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 160);
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, gameState.settings.hq ? 2 : 1.25));
+      renderer.shadowMap.enabled = gameState.settings.hq;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+      container.appendChild(renderer.domElement);
+
+      clock = new THREE.Clock();
+      raycaster = new THREE.Raycaster();
+      pointerNDC = new THREE.Vector2();
+
+      setupLights();
+      buildPlayerCharacter(gameState.character);
+      buildParticleField();
+      buildZoneEnvironment(gameState.currentZone);
+
+      setupInputListeners();
+      window.addEventListener("resize", onWindowResize);
+      animateLoop();
+    }
+
+    function setupLights() {
+      const ambient = new THREE.AmbientLight(0x8ab4f8, 0.65);
+      scene.add(ambient);
+
+      const hemi = new THREE.HemisphereLight(0xd1fae5, 0x071124, 0.6);
+      scene.add(hemi);
+
+      const dirLight = new THREE.DirectionalLight(0xfff3c4, 1.25);
+      dirLight.position.set(16, 28, 18);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 1024;
+      dirLight.shadow.mapSize.height = 1024;
+      dirLight.shadow.camera.near = 2;
+      dirLight.shadow.camera.far = 75;
+      const d = 28;
+      dirLight.shadow.camera.left = -d;
+      dirLight.shadow.camera.right = d;
+      dirLight.shadow.camera.top = d;
+      dirLight.shadow.camera.bottom = -d;
+      scene.add(dirLight);
+    }
+
+    function buildPlayerCharacter(gender) {
+      if (playerGroup) scene.remove(playerGroup);
+      playerGroup = new THREE.Group();
+      playerParts = {};
+
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.55 });
+      const tunicMat = new THREE.MeshStandardMaterial({
+        color: gender === "male" ? 0x0d6e52 : 0x0f766e,
+        roughness: 0.45,
+        metalness: 0.08
+      });
+      const goldTrimMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.3, metalness: 0.65 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 });
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+
+      // Legs
+      const legGeo = new THREE.CylinderGeometry(0.14, 0.12, 0.85, 12);
+      const leftLeg = new THREE.Mesh(legGeo, gender === "male" ? darkMat : tunicMat);
+      leftLeg.position.set(-0.2, 0.45, 0);
+      leftLeg.castShadow = true;
+
+      const rightLeg = new THREE.Mesh(legGeo, gender === "male" ? darkMat : tunicMat);
+      rightLeg.position.set(0.2, 0.45, 0);
+      rightLeg.castShadow = true;
+
+      playerGroup.add(leftLeg, rightLeg);
+      playerParts.leftLeg = leftLeg;
+      playerParts.rightLeg = rightLeg;
+
+      // Torso (Modest Muslim Tunic / Gamis)
+      const torsoGeo = gender === "male"
+        ? new THREE.CylinderGeometry(0.32, 0.38, 1.05, 16)
+        : new THREE.CylinderGeometry(0.3, 0.48, 1.25, 16);
+      const torso = new THREE.Mesh(torsoGeo, tunicMat);
+      torso.position.y = gender === "male" ? 1.32 : 1.22;
+      torso.castShadow = true;
+      playerGroup.add(torso);
+
+      // Gold Sash / Trim
+      const trim = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.36, 0.1, 16), goldTrimMat);
+      trim.position.y = 1.22;
+      playerGroup.add(trim);
+
+      // Arms
+      const armGeo = new THREE.CylinderGeometry(0.1, 0.09, 0.78, 12);
+      const leftArm = new THREE.Mesh(armGeo, tunicMat);
+      leftArm.position.set(-0.44, 1.35, 0);
+      leftArm.castShadow = true;
+
+      const rightArm = new THREE.Mesh(armGeo, tunicMat);
+      rightArm.position.set(0.44, 1.35, 0);
+      rightArm.castShadow = true;
+
+      playerGroup.add(leftArm, rightArm);
+      playerParts.leftArm = leftArm;
+      playerParts.rightArm = rightArm;
+
+      // Head
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 18, 18), skinMat);
+      head.position.y = 2.12;
+      head.castShadow = true;
+      playerGroup.add(head);
+
+      // Eyes
+      const eyeGeo = new THREE.SphereGeometry(0.035, 8, 8);
+      const eyeL = new THREE.Mesh(eyeGeo, darkMat);
+      eyeL.position.set(-0.09, 2.15, 0.25);
+      const eyeR = new THREE.Mesh(eyeGeo, darkMat);
+      eyeR.position.set(0.09, 2.15, 0.25);
+      playerGroup.add(eyeL, eyeR);
+
+      if (gender === "male") {
+        // Peci / Songkok Nusantara
+        const peci = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.27, 0.22, 18), darkMat);
+        peci.position.y = 2.38;
+        const peciBand = new THREE.Mesh(new THREE.CylinderGeometry(0.272, 0.272, 0.035, 18), goldTrimMat);
+        peciBand.position.y = 2.29;
+        playerGroup.add(peci, peciBand);
+      } else {
+        // Modern Hijab
+        const hijabHood = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 18), whiteMat);
+        hijabHood.position.set(0, 2.14, -0.03);
+        const hijabDrape = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.65, 18), whiteMat);
+        hijabDrape.position.set(0, 1.78, 0);
+        const hijabPin = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), goldTrimMat);
+        hijabPin.position.set(0, 1.85, 0.31);
+        playerGroup.add(hijabHood, hijabDrape, hijabPin);
+      }
+
+      // Soft Explorer Aura Ring on ground
+      const aura = new THREE.Mesh(
+        new THREE.RingGeometry(0.45, 0.6, 24),
+        new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
+      );
+      aura.rotation.x = -Math.PI / 2;
+      aura.position.y = 0.03;
+      playerGroup.add(aura);
+
+      playerGroup.position.set(playerState.x, playerState.y, playerState.z);
+      scene.add(playerGroup);
+    }
+
+    function buildParticleField() {
+      const count = gameState.settings.hq ? 240 : 90;
+      const geo = new THREE.BufferGeometry();
+      const positions = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        positions[i * 3] = (Math.random() - 0.5) * 44;
+        positions[i * 3 + 1] = Math.random() * 14 + 0.5;
+        positions[i * 3 + 2] = (Math.random() - 0.7) * 46;
+      }
+      geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+      const mat = new THREE.PointsMaterial({
+        color: 0xfde68a,
+        size: 0.22,
+        transparent: true,
+        opacity: 0.75
+      });
+      particleSystem = new THREE.Points(geo, mat);
+      scene.add(particleSystem);
+    }
+
+    function buildZoneEnvironment(zoneIdx) {
+      if (zoneGroup) scene.remove(zoneGroup);
+      zoneGroup = new THREE.Group();
+      pillarMeshes = [];
+
+      const zData = ZONES[zoneIdx];
+      scene.background = new THREE.Color(zData.skyColor);
+      scene.fog = new THREE.FogExp2(zData.fogColor, 0.02);
+
+      // Marble Courtyard Floor
+      const floorGeo = new THREE.CylinderGeometry(24, 24, 0.8, 36);
+      const floorMat = new THREE.MeshStandardMaterial({
+        color: 0x0c1c38,
+        roughness: 0.35,
+        metalness: 0.2
+      });
+      const floor = new THREE.Mesh(floorGeo, floorMat);
+      floor.position.set(0, -0.4, -12);
+      floor.receiveShadow = true;
+      zoneGroup.add(floor);
+
+      // Decorative Golden Octagram Star Inlay on Floor
+      const inlayMat = new THREE.MeshStandardMaterial({
+        color: 0xd4af37,
+        emissive: 0x92400e,
+        emissiveIntensity: 0.35,
+        roughness: 0.3,
+        metalness: 0.8
+      });
+      const sq1 = new THREE.Mesh(new THREE.BoxGeometry(10, 0.04, 10), inlayMat);
+      sq1.position.set(0, 0.01, -12);
+      const sq2 = new THREE.Mesh(new THREE.BoxGeometry(10, 0.04, 10), inlayMat);
+      sq2.position.set(0, 0.01, -12);
+      sq2.rotation.y = Math.PI / 4;
+      const innerCircle = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 0.05, 32), floorMat);
+      innerCircle.position.set(0, 0.015, -12);
+      zoneGroup.add(sq1, sq2, innerCircle);
+
+      // Central Sacred Path Runner
+      const pathMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(3.4, 0.03, 38),
+        new THREE.MeshStandardMaterial({ color: 0x0d6e52, roughness: 0.5 })
+      );
+      pathMesh.position.set(0, 0.012, -12);
+      pathMesh.receiveShadow = true;
+      zoneGroup.add(pathMesh);
+
+      // Perimeter Architectural Arches & Domes
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0x13294b, roughness: 0.5, metalness: 0.15 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.25, metalness: 0.8 });
+      const emeraldMat = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x065f46, emissiveIntensity: 0.4 });
+
+      for (let i = 0; i < 12; i++) {
+        const angle = (i / 12) * Math.PI * 2;
+        if (Math.abs(angle - Math.PI * 1.5) < 0.28) continue; // Keep north portal clear
+        const r = 21.5;
+        const px = Math.cos(angle) * r;
+        const pz = -12 + Math.sin(angle) * r;
+
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 6.5, 12), wallMat);
+        col.position.set(px, 3.25, pz);
+        col.castShadow = true;
+
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.75, 14, 12), goldMat);
+        cap.position.set(px, 6.7, pz);
+
+        zoneGroup.add(col, cap);
+      }
+
+      // Zone-Specific Landmarks
+      buildZoneLandmark(zoneIdx, wallMat, goldMat, emeraldMat);
+
+      // Build Interactive Knowledge Pillars for this Zone's Questions
+      const zoneQuestions = QUESTIONS.filter(q => q.zone === zoneIdx);
+      zoneQuestions.forEach((q, idx) => {
+        const pos = zData.pillarPositions[idx] || { x: (idx - 2) * 5, z: -12 };
+        const isDone = !!(gameState.answers[q.id] && gameState.answers[q.id].completed);
+        createKnowledgePillar(q, pos.x, pos.z, isDone, idx + 1);
+      });
+
+      // Build Friendly Guide NPC
+      createGuideNPC(zData.npc);
+
+      // Build Exit Portal at North End
+      createExitPortal(zoneIdx);
+
+      scene.add(zoneGroup);
+    }
+
+    function buildZoneLandmark(zoneIdx, wallMat, goldMat, emeraldMat) {
+      if (zoneIdx === 0) {
+        // Zona 1: Four Pillars of Prophetic Attributes
+        const coords = [[-6, -12], [6, -12], [-6, -20], [6, -20]];
+        coords.forEach(([x, z]) => {
+          const obelisk = new THREE.Mesh(new THREE.BoxGeometry(1.3, 8, 1.3), wallMat);
+          obelisk.position.set(x, 4, z);
+          const crown = new THREE.Mesh(new THREE.OctahedronGeometry(0.95), goldMat);
+          crown.position.set(x, 8.8, z);
+          zoneGroup.add(obelisk, crown);
+        });
+      } else if (zoneIdx === 1) {
+        // Zona 2: Madinah-style Courtyard Palm Trees & Lanterns
+        const palmCoords = [[-14, -8], [14, -8], [-14, -20], [14, -20]];
+        const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 });
+        const leafMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.6 });
+        palmCoords.forEach(([x, z]) => {
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 5.5, 10), trunkMat);
+          trunk.position.set(x, 2.75, z);
+          zoneGroup.add(trunk);
+          for (let l = 0; l < 6; l++) {
+            const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.65, 2.8, 6), leafMat);
+            leaf.position.set(x + Math.cos(l) * 1.1, 5.5, z + Math.sin(l) * 1.1);
+            leaf.rotation.z = Math.cos(l) * 0.9;
+            leaf.rotation.x = Math.sin(l) * 0.9;
+            zoneGroup.add(leaf);
+          }
+        });
+      } else if (zoneIdx === 2) {
+        // Zona 3: Grand Library Bookshelves
+        const shelfCoords = [[-15, -11], [15, -11], [-15, -18], [15, -18]];
+        shelfCoords.forEach(([x, z]) => {
+          const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.4, 6.2, 4.2), wallMat);
+          shelf.position.set(x, 3.1, z);
+          const trim = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.3, 4.4), goldMat);
+          trim.position.set(x, 6.3, z);
+          zoneGroup.add(shelf, trim);
+        });
+      } else if (zoneIdx === 3) {
+        // Zona 4: Garden of Tabarukan Fountain in Center
+        const basin = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.6, 0.9, 24), wallMat);
+        basin.position.set(0, 0.45, -13);
+        const water = new THREE.Mesh(
+          new THREE.CylinderGeometry(2.9, 2.9, 0.95, 24),
+          new THREE.MeshStandardMaterial({ color: 0x06b6d4, emissive: 0x0e7490, emissiveIntensity: 0.5, roughness: 0.15 })
+        );
+        water.position.set(0, 0.46, -13);
+        const spire = new THREE.Mesh(new THREE.ConeGeometry(0.6, 2.6, 16), goldMat);
+        spire.position.set(0, 1.8, -13);
+        zoneGroup.add(basin, water, spire);
+      } else if (zoneIdx === 4) {
+        // Zona 5: Astrolabe & Aqidah Study Rings
+        const ring1 = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.14, 12, 36), goldMat);
+        ring1.position.set(0, 5.5, -14);
+        const ring2 = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.12, 12, 36), emeraldMat);
+        ring2.position.set(0, 5.5, -14);
+        ring2.rotation.y = Math.PI / 3;
+        zoneGroup.add(ring1, ring2);
+      } else if (zoneIdx === 5) {
+        // Zona 6: Majestic Dome of Knowledge (Kubah Ilmu)
+        const dome = new THREE.Mesh(
+          new THREE.SphereGeometry(5.5, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+          new THREE.MeshStandardMaterial({
+            color: 0x0d6e52,
+            emissive: 0x064e3b,
+            emissiveIntensity: 0.35,
+            roughness: 0.3,
+            metalness: 0.5,
+            side: THREE.DoubleSide
+          })
+        );
+        dome.position.set(0, 8.5, -16);
+        const finial = new THREE.Mesh(new THREE.OctahedronGeometry(0.85), goldMat);
+        finial.position.set(0, 14.5, -16);
+        zoneGroup.add(dome, finial);
+      }
+    }
+
+    function createKnowledgePillar(question, x, z, isDone, localIndex) {
+      const group = new THREE.Group();
+      group.position.set(x, 0, z);
+
+      // Pedestal Base
+      const base = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.1, 1.35, 1.2, 16),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.4 })
+      );
+      base.position.y = 0.6;
+      base.castShadow = true;
+      base.receiveShadow = true;
+      group.add(base);
+
+      // Glowing Ground Halo
+      const ringColor = isDone ? 0x10b981 : 0xfbbf24;
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(1.4, 1.75, 28),
+        new THREE.MeshBasicMaterial({ color: ringColor, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.04;
+      group.add(ring);
+
+      // Floating Sacred Crystal
+      const crystalMat = new THREE.MeshStandardMaterial({
+        color: isDone ? 0x10b981 : 0xf59e0b,
+        emissive: isDone ? 0x059669 : 0xd97706,
+        emissiveIntensity: 0.65,
+        roughness: 0.2,
+        metalness: 0.3
+      });
+      const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.75, 0), crystalMat);
+      crystal.position.y = 2.35;
+      crystal.castShadow = true;
+      crystal.userData = { questionId: question.id };
+      group.add(crystal);
+
+      // Orbiting Halo Ring around Crystal
+      const orbit = new THREE.Mesh(
+        new THREE.TorusGeometry(1.05, 0.05, 8, 28),
+        new THREE.MeshBasicMaterial({ color: isDone ? 0x6ee7b7 : 0xfef08a })
+      );
+      orbit.position.y = 2.35;
+      orbit.rotation.x = Math.PI / 3;
+      group.add(orbit);
+
+      zoneGroup.add(group);
+      pillarMeshes.push({
+        group,
+        crystal,
+        orbit,
+        ring,
+        questionId: question.id,
+        localIndex,
+        x,
+        z,
+        isDone
+      });
+    }
+
+    function createGuideNPC(npcInfo) {
+      const group = new THREE.Group();
+      group.position.set(npcInfo.x, 0, npcInfo.z);
+
+      const robeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
+      const vestMat = new THREE.MeshStandardMaterial({ color: 0x0d6e52, roughness: 0.45 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.6, roughness: 0.3 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xe0ac69, roughness: 0.6 });
+
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.46, 1.65, 16), robeMat);
+      body.position.y = 0.85;
+      body.castShadow = true;
+
+      const vest = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 1.1, 16), vestMat);
+      vest.position.y = 1.1;
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), skinMat);
+      head.position.y = 1.98;
+
+      const turban = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.1, 10, 18), goldMat);
+      turban.rotation.x = Math.PI / 2;
+      turban.position.y = 2.18;
+
+      const beacon = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.22),
+        new THREE.MeshBasicMaterial({ color: 0x34d399 })
+      );
+      beacon.position.y = 2.75;
+
+      group.add(body, vest, head, turban, beacon);
+      zoneGroup.add(group);
+      npcMeshData = { group, beacon, x: npcInfo.x, z: npcInfo.z, data: npcInfo };
+    }
+
+    function createExitPortal(zoneIdx) {
+      const group = new THREE.Group();
+      const px = 0;
+      const pz = -31.5;
+      group.position.set(px, 0, pz);
+
+      const zoneQs = QUESTIONS.filter(q => q.zone === zoneIdx);
+      const unlocked = zoneQs.every(q => gameState.answers[q.id] && gameState.answers[q.id].completed);
+
+      const frameMat = new THREE.MeshStandardMaterial({
+        color: unlocked ? 0xfbbf24 : 0x334155,
+        metalness: 0.75,
+        roughness: 0.25
+      });
+
+      // Arch Pillars & Top
+      const leftP = new THREE.Mesh(new THREE.BoxGeometry(0.9, 6.2, 0.9), frameMat);
+      leftP.position.set(-2.4, 3.1, 0);
+      const rightP = new THREE.Mesh(new THREE.BoxGeometry(0.9, 6.2, 0.9), frameMat);
+      rightP.position.set(2.4, 3.1, 0);
+      const topArch = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.45, 12, 28, Math.PI), frameMat);
+      topArch.position.set(0, 6.1, 0);
+
+      // Portal Energy Vortex
+      const vortex = new THREE.Mesh(
+        new THREE.CircleGeometry(2.2, 28),
+        new THREE.MeshBasicMaterial({
+          color: unlocked ? 0x10b981 : 0x1e293b,
+          transparent: true,
+          opacity: unlocked ? 0.82 : 0.45,
+          side: THREE.DoubleSide
+        })
+      );
+      vortex.position.set(0, 3.3, 0);
+
+      group.add(leftP, rightP, topArch, vortex);
+      zoneGroup.add(group);
+      portalData = { group, vortex, x: px, z: pz, unlocked };
+    }
+
+    /* =========================================================================
+       5. INPUT HANDLING (KEYBOARD, POINTER DRAG/CLICK, TOUCH D-PAD)
+       ========================================================================= */
+    function setupInputListeners() {
+      window.addEventListener("keydown", (e) => {
+        if (!document.getElementById("modal-question").classList.contains("hidden")) return;
+        const k = e.key.toLowerCase();
+        if (k === "w" || e.key === "ArrowUp") { keys.w = true; playerState.autoTarget = null; }
+        if (k === "s" || e.key === "ArrowDown") { keys.s = true; playerState.autoTarget = null; }
+        if (k === "a" || e.key === "ArrowLeft") { keys.a = true; playerState.autoTarget = null; }
+        if (k === "d" || e.key === "ArrowRight") { keys.d = true; playerState.autoTarget = null; }
+        if (e.code === "Space") { jumpPlayer(); }
+        if (k === "e" || e.key === "Enter") { triggerInteraction(); }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        const k = e.key.toLowerCase();
+        if (k === "w" || e.key === "ArrowUp") keys.w = false;
+        if (k === "s" || e.key === "ArrowDown") keys.s = false;
+        if (k === "a" || e.key === "ArrowLeft") keys.a = false;
+        if (k === "d" || e.key === "ArrowRight") keys.d = false;
+      });
+
+      // Touch D-Pad Buttons
+      document.querySelectorAll(".dpad-btn").forEach(btn => {
+        const dir = btn.dataset.dir;
+        const setDir = (val) => {
+          playerState.autoTarget = null;
+          if (dir === "up") keys.w = val;
+          if (dir === "down") keys.s = val;
+          if (dir === "left") keys.a = val;
+          if (dir === "right") keys.d = val;
+        };
+        btn.addEventListener("pointerdown", (e) => { e.preventDefault(); setDir(true); });
+        btn.addEventListener("pointerup", () => setDir(false));
+        btn.addEventListener("pointerleave", () => setDir(false));
+      });
+
+      document.getElementById("btn-jump").addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        jumpPlayer();
+      });
+
+      // Camera Orbit & Click-to-Interact on 3D Canvas
+      const dom = renderer.domElement;
+      let downPos = { x: 0, y: 0 };
+
+      dom.addEventListener("pointerdown", (e) => {
+        isDraggingCamera = true;
+        prevPointer = { x: e.clientX, y: e.clientY };
+        downPos = { x: e.clientX, y: e.clientY };
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        if (!isDraggingCamera) return;
+        const dx = e.clientX - prevPointer.x;
+        const dy = e.clientY - prevPointer.y;
+        cameraYaw -= dx * 0.0065;
+        cameraPitch = Math.max(0.18, Math.min(0.85, cameraPitch + dy * 0.005));
+        prevPointer = { x: e.clientX, y: e.clientY };
+      });
+
+      window.addEventListener("pointerup", (e) => {
+        if (!isDraggingCamera) return;
+        isDraggingCamera = false;
+        const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+        if (dist < 6 && document.getElementById("screen-start").classList.contains("hidden")) {
+          handleCanvasTap(e.clientX, e.clientY);
+        }
+      });
+    }
+
+    function handleCanvasTap(clientX, clientY) {
+      pointerNDC.x = (clientX / window.innerWidth) * 2 - 1;
+      pointerNDC.y = -(clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, camera);
+
+      const crystalTargets = pillarMeshes.map(p => p.crystal);
+      const hits = raycaster.intersectObjects(crystalTargets, false);
+      if (hits.length > 0) {
+        const qId = hits[0].object.userData.questionId;
+        const pillar = pillarMeshes.find(p => p.questionId === qId);
+        if (pillar) {
+          const d = Math.hypot(playerState.x - pillar.x, playerState.z - pillar.z);
+          if (d < 4.5) {
+            openQuestionModal(qId);
+          } else {
+            playerState.autoTarget = { x: pillar.x, z: pillar.z + 1.8, questionId: qId };
+            showToast("Menuju pilar tantangan ilmu...", "emerald");
+          }
+        }
+      }
+    }
+
+    function jumpPlayer() {
+      if (playerState.isGrounded) {
+        playerState.vy = 7.2;
+        playerState.isGrounded = false;
+        SFX.jump();
+      }
+    }
+
+    function autoWalkToNextChallenge() {
+      SFX.click();
+      const zoneQs = QUESTIONS.filter(q => q.zone === gameState.currentZone);
+      const nextUnfinished = zoneQs.find(q => !(gameState.answers[q.id] && gameState.answers[q.id].completed));
+      if (nextUnfinished) {
+        const pillar = pillarMeshes.find(p => p.questionId === nextUnfinished.id);
+        if (pillar) {
+          playerState.autoTarget = { x: pillar.x, z: pillar.z + 2.0, questionId: nextUnfinished.id };
+          showToast(`Penjelajah menuju Tantangan #${nextUnfinished.id}...`, "amber");
+        }
+      } else if (portalData) {
+        playerState.autoTarget = { x: portalData.x, z: portalData.z + 2.2, isPortal: true };
+        showToast("Semua misi zona selesai! Menuju Gerbang Portal...", "emerald");
+      }
+    }
+
+    /* =========================================================================
+       6. ANIMATION & GAME LOOP
+       ========================================================================= */
+    let activeInteraction = null;
+
+    function animateLoop() {
+      requestAnimationFrame(animateLoop);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      updatePlayerMovement(dt);
+      updateSceneAnimations(elapsed);
+      updateProximityInteractions();
+      updateCameraFollow();
+      drawMiniMap();
+
+      renderer.render(scene, camera);
+    }
+
+    function updatePlayerMovement(dt) {
+      if (!playerGroup) return;
+
+      let moveX = 0;
+      let moveZ = 0;
+
+      if (keys.w) moveZ -= 1;
+      if (keys.s) moveZ += 1;
+      if (keys.a) moveX -= 1;
+      if (keys.d) moveX += 1;
+
+      if (moveX !== 0 || moveZ !== 0) {
+        const len = Math.hypot(moveX, moveZ);
+        moveX /= len;
+        moveZ /= len;
+
+        // Rotate movement relative to camera yaw
+        const sinY = Math.sin(cameraYaw);
+        const cosY = Math.cos(cameraYaw);
+        const worldX = moveX * cosY + moveZ * sinY;
+        const worldZ = moveZ * cosY - moveX * sinY;
+
+        const speed = 8.2;
+        playerState.x += worldX * speed * dt;
+        playerState.z += worldZ * speed * dt;
+        playerState.rotY = Math.atan2(worldX, worldZ);
+        playerState.walkTime += dt * 11;
+      } else if (playerState.autoTarget) {
+        const dx = playerState.autoTarget.x - playerState.x;
+        const dz = playerState.autoTarget.z - playerState.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 0.45) {
+          const speed = 8.6;
+          playerState.x += (dx / dist) * speed * dt;
+          playerState.z += (dz / dist) * speed * dt;
+          playerState.rotY = Math.atan2(dx, dz);
+          playerState.walkTime += dt * 11;
+        } else {
+          const target = playerState.autoTarget;
+          playerState.autoTarget = null;
+          if (target.questionId) openQuestionModal(target.questionId);
+          else if (target.isPortal) handlePortalEnter();
+        }
+      } else {
+        playerState.walkTime = 0;
+      }
+
+      // Arena Boundary Clamp
+      const centerZ = -12;
+      const dxC = playerState.x;
+      const dzC = playerState.z - centerZ;
+      const distFromCenter = Math.hypot(dxC, dzC);
+      if (distFromCenter > 20.2) {
+        playerState.x = (dxC / distFromCenter) * 20.2;
+        playerState.z = centerZ + (dzC / distFromCenter) * 20.2;
+      }
+
+      // Gravity & Jump
+      if (!playerState.isGrounded) {
+        playerState.y += playerState.vy * dt;
+        playerState.vy -= 18 * dt;
+        if (playerState.y <= 0) {
+          playerState.y = 0;
+          playerState.vy = 0;
+          playerState.isGrounded = true;
+        }
+      }
+
+      // Limb Swing & Victory Animation
+      if (playerState.celebrateTimer > 0) {
+        playerState.celebrateTimer -= dt;
+        playerParts.leftArm.rotation.x = Math.PI * 0.85;
+        playerParts.rightArm.rotation.x = Math.PI * 0.85;
+        playerGroup.position.y = Math.abs(Math.sin(playerState.celebrateTimer * 8)) * 0.55;
+      } else {
+        const swing = playerState.walkTime > 0 ? Math.sin(playerState.walkTime) * 0.55 : 0;
+        playerParts.leftLeg.rotation.x = swing;
+        playerParts.rightLeg.rotation.x = -swing;
+        playerParts.leftArm.rotation.x = -swing * 0.7;
+        playerParts.rightArm.rotation.x = swing * 0.7;
+        playerGroup.position.y = playerState.y;
+      }
+
+      playerGroup.position.x = playerState.x;
+      playerGroup.position.z = playerState.z;
+      playerGroup.rotation.y = playerState.rotY;
+    }
+
+    function updateSceneAnimations(elapsed) {
+      pillarMeshes.forEach((p, idx) => {
+        p.crystal.rotation.y = elapsed * 1.4 + idx;
+        p.crystal.position.y = 2.35 + Math.sin(elapsed * 2.5 + idx) * 0.16;
+        p.orbit.rotation.z = elapsed * 1.8;
+      });
+
+      if (npcMeshData && npcMeshData.beacon) {
+        npcMeshData.beacon.rotation.y = elapsed * 2;
+        npcMeshData.beacon.position.y = 2.75 + Math.sin(elapsed * 3) * 0.12;
+      }
+
+      if (portalData && portalData.vortex && portalData.unlocked) {
+        portalData.vortex.rotation.z = elapsed * 1.5;
+      }
+
+      if (particleSystem) {
+        particleSystem.rotation.y = elapsed * 0.04;
+      }
+    }
+
+    function updateProximityInteractions() {
+      const promptEl = document.getElementById("interact-prompt");
+      const iconEl = document.getElementById("interact-icon");
+      const textEl = document.getElementById("interact-text");
+
+      if (!document.getElementById("screen-start").classList.contains("hidden") ||
+          !document.getElementById("modal-question").classList.contains("hidden")) {
+        promptEl.classList.add("hidden");
+        return;
+      }
+
+      // Check nearby pillars
+      let nearest = null;
+      let minDist = 3.2;
+
+      pillarMeshes.forEach(p => {
+        const d = Math.hypot(playerState.x - p.x, playerState.z - p.z);
+        if (d < minDist) {
+          minDist = d;
+          nearest = { type: "pillar", data: p };
+        }
+      });
+
+      // Check NPC
+      if (npcMeshData) {
+        const dNpc = Math.hypot(playerState.x - npcMeshData.x, playerState.z - npcMeshData.z);
+        if (dNpc < 2.9 && dNpc < minDist) {
+          minDist = dNpc;
+          nearest = { type: "npc", data: npcMeshData };
+        }
+      }
+
+      // Check Exit Portal
+      if (portalData) {
+        const dPortal = Math.hypot(playerState.x - portalData.x, playerState.z - portalData.z);
+        if (dPortal < 3.4) {
+          nearest = { type: "portal", data: portalData };
+        }
+      }
+
+      activeInteraction = nearest;
+
+      if (nearest) {
+        promptEl.classList.remove("hidden");
+        if (nearest.type === "pillar") {
+          const q = QUESTIONS.find(item => item.id === nearest.data.questionId);
+          iconEl.textContent = nearest.data.isDone ? "✅" : "📜";
+          textEl.textContent = nearest.data.isDone
+            ? `Tinjau Soal #${q.id} (${q.type}) [E]`
+            : `Buka Tantangan #${q.id}: ${q.type} [E]`;
+        } else if (nearest.type === "npc") {
+          iconEl.textContent = "💬";
+          textEl.textContent = `Bicara dengan ${nearest.data.data.name.split(" ")[0]} [E]`;
+        } else if (nearest.type === "portal") {
+          iconEl.textContent = nearest.data.unlocked ? "🌀" : "🔒";
+          textEl.textContent = nearest.data.unlocked
+            ? (gameState.currentZone < 5 ? "Masuki Zona Berikutnya [E]" : "Masuki Pusat Cahaya Ilmu [E]")
+            : "Selesaikan 5 Misi Zona untuk Membuka Gerbang";
+        }
+      } else {
+        promptEl.classList.add("hidden");
+      }
+    }
+
+    function triggerInteraction() {
+      if (!activeInteraction) return;
+      if (activeInteraction.type === "pillar") {
+        openQuestionModal(activeInteraction.data.questionId);
+      } else if (activeInteraction.type === "npc") {
+        SFX.click();
+        const npc = activeInteraction.data.data;
+        document.getElementById("npc-name").textContent = npc.name;
+        document.getElementById("npc-message").textContent = npc.message;
+        document.getElementById("npc-dialog").classList.remove("hidden");
+      } else if (activeInteraction.type === "portal") {
+        handlePortalEnter();
+      }
+    }
+
+    function handlePortalEnter() {
+      if (!portalData || !portalData.unlocked) {
+        SFX.wrong();
+        showToast("Selesaikan semua tantangan di zona ini untuk membuka portal!", "amber");
+        return;
+      }
+      SFX.portal();
+      if (gameState.currentZone < ZONES.length - 1) {
+        switchZone(gameState.currentZone + 1);
+      } else {
+        openResultsScreen();
+      }
+    }
+
+    function switchZone(newZoneIdx) {
+      gameState.currentZone = newZoneIdx;
+      playerState.x = 0;
+      playerState.y = 0;
+      playerState.z = 7;
+      playerState.rotY = Math.PI;
+      playerState.autoTarget = null;
+      closeNpcDialog();
+      buildZoneEnvironment(newZoneIdx);
+      updateHUD();
+      saveProgress();
+      showToast(`Memasuki Zona ${newZoneIdx + 1}: ${ZONES[newZoneIdx].title}`, "emerald");
+    }
+
+    function updateCameraFollow() {
+      const dist = 10.5;
+      const targetX = playerState.x + Math.sin(cameraYaw) * Math.cos(cameraPitch) * dist;
+      const targetY = playerState.y + 2.2 + Math.sin(cameraPitch) * dist;
+      const targetZ = playerState.z + Math.cos(cameraYaw) * Math.cos(cameraPitch) * dist;
+
+      camera.position.lerp(new THREE.Vector3(targetX, targetY, targetZ), 0.12);
+      camera.lookAt(playerState.x, playerState.y + 1.6, playerState.z - 1.5);
+    }
+
+    function drawMiniMap() {
+      const canvas = document.getElementById("minimap-canvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      // Arena Circle
+      ctx.strokeStyle = "rgba(16, 185, 129, 0.35)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2, 50, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const mapCoord = (wx, wz) => ({
+        mx: w / 2 + (wx / 22) * 48,
+        my: h / 2 + ((wz + 12) / 22) * 48
+      });
+
+      // Portal
+      if (portalData) {
+        const pt = mapCoord(portalData.x, portalData.z);
+        ctx.fillStyle = portalData.unlocked ? "#10b981" : "#64748b";
+        ctx.beginPath();
+        ctx.arc(pt.mx, pt.my, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Pillars
+      pillarMeshes.forEach(p => {
+        const pt = mapCoord(p.x, p.z);
+        ctx.fillStyle = p.isDone ? "#34d399" : "#fbbf24";
+        ctx.beginPath();
+        ctx.arc(pt.mx, pt.my, 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // NPC
+      if (npcMeshData) {
+        const pt = mapCoord(npcMeshData.x, npcMeshData.z);
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillRect(pt.mx - 3, pt.my - 3, 6, 6);
+      }
+
+      // Player
+      const pl = mapCoord(playerState.x, playerState.z);
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(pl.mx, pl.my, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function onWindowResize() {
+      if (!camera || !renderer) return;
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    /* =========================================================================
+       7. UI NAVIGATION, HUD & MODALS
+       ========================================================================= */
+    function selectCharacter(gender, playSound = true) {
+      if (playSound) SFX.click();
+      gameState.character = gender;
+
+      const maleBtn = document.getElementById("select-char-male");
+      const femaleBtn = document.getElementById("select-char-female");
+      const maleBadge = document.getElementById("badge-male");
+      const femaleBadge = document.getElementById("badge-female");
+
+      if (gender === "male") {
+        maleBtn.className = "glass-card rounded-2xl p-3.5 flex items-center gap-3.5 text-left border-2 border-amber-400 bg-emerald-950/50 cursor-pointer";
+        femaleBtn.className = "glass-card rounded-2xl p-3.5 flex items-center gap-3.5 text-left border border-slate-600/60 cursor-pointer";
+        maleBadge.classList.remove("hidden");
+        femaleBadge.classList.add("hidden");
+      } else {
+        femaleBtn.className = "glass-card rounded-2xl p-3.5 flex items-center gap-3.5 text-left border-2 border-amber-400 bg-emerald-950/50 cursor-pointer";
+        maleBtn.className = "glass-card rounded-2xl p-3.5 flex items-center gap-3.5 text-left border border-slate-600/60 cursor-pointer";
+        femaleBadge.classList.remove("hidden");
+        maleBadge.classList.add("hidden");
+      }
+
+      if (scene) buildPlayerCharacter(gender);
+      saveProgress();
+    }
+
+    function startGame() {
+      SFX.portal();
+      document.getElementById("screen-start").classList.add("hidden");
+      document.getElementById("hud-container").classList.remove("hidden");
+      buildZoneEnvironment(gameState.currentZone);
+      updateHUD();
+    }
+
+    function returnToTitle() {
+      SFX.click();
+      closeNpcDialog();
+      updateStartScreenProgress();
+      document.getElementById("hud-container").classList.add("hidden");
+      document.getElementById("screen-start").classList.remove("hidden");
+    }
+
+    function openModal(id) {
+      SFX.click();
+      document.getElementById(id).classList.remove("hidden");
+    }
+
+    function closeModal(id) {
+      SFX.click();
+      document.getElementById(id).classList.add("hidden");
+    }
+
+    function closeNpcDialog() {
+      document.getElementById("npc-dialog").classList.add("hidden");
+    }
+
+    function toggleSetting(key, val) {
+      gameState.settings[key] = val;
+      if (key === "hq" && renderer) {
+        renderer.shadowMap.enabled = val;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, val ? 2 : 1.25));
+      }
+      saveProgress();
+    }
+
+    function confirmResetProgress() {
+      localStorage.removeItem(STORAGE_KEY);
+      gameState.currentZone = 0;
+      gameState.xp = 0;
+      gameState.coins = 0;
+      gameState.stars = 0;
+      gameState.answers = {};
+      gameState.zoneBonuses = {};
+      playerState.x = 0;
+      playerState.z = 7;
+      closeModal("modal-settings");
+      buildZoneEnvironment(0);
+      updateHUD();
+      updateStartScreenProgress();
+      showToast("Progres berhasil direset ke awal.", "amber");
+    }
+
+    function updateHUD() {
+      const z = ZONES[gameState.currentZone];
+      const completedTotal = Object.values(gameState.answers).filter(a => a.completed).length;
+
+      document.getElementById("hud-zone-icon").textContent = z.number;
+      document.getElementById("hud-zone-subtitle").textContent = `ZONA ${z.number} DARI 6`;
+      document.getElementById("hud-zone-title").textContent = z.title;
+      document.getElementById("hud-progress-bar").style.width = `${(completedTotal / QUESTIONS.length) * 100}%`;
+      document.getElementById("hud-progress-text").textContent = `${completedTotal}/30`;
+
+      document.getElementById("hud-xp").textContent = `${gameState.xp} XP`;
+      document.getElementById("hud-coins").textContent = gameState.coins;
+      document.getElementById("hud-stars").textContent = gameState.stars;
+
+      // Zone Mission List
+      const zoneQs = QUESTIONS.filter(q => q.zone === gameState.currentZone);
+      const zoneDoneCount = zoneQs.filter(q => gameState.answers[q.id] && gameState.answers[q.id].completed).length;
+      document.getElementById("hud-zone-count").textContent = `${zoneDoneCount}/${zoneQs.length}`;
+
+      const listEl = document.getElementById("hud-mission-list");
+      listEl.innerHTML = zoneQs.map((q, idx) => {
+        const done = gameState.answers[q.id] && gameState.answers[q.id].completed;
+        return `
+          <button type="button" onclick="openQuestionModal(${q.id})" class="w-full text-left px-2.5 py-1.5 rounded-xl flex items-center justify-between ${done ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-900/70 text-slate-300 hover:bg-slate-800'} transition cursor-pointer">
+            <span class="truncate font-semibold">${done ? '✅' : '🔸'} Tantangan #${q.id}</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 font-bold">${q.type}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function openZoneMapModal() {
+      SFX.click();
+      const grid = document.getElementById("zonemap-grid");
+      grid.innerHTML = ZONES.map((z, idx) => {
+        const zQs = QUESTIONS.filter(q => q.zone === idx);
+        const done = zQs.filter(q => gameState.answers[q.id] && gameState.answers[q.id].completed).length;
+        const allDone = done === zQs.length;
+        const isCurrent = idx === gameState.currentZone;
+        return `
+          <div class="glass-card rounded-2xl p-4 flex flex-col justify-between ${isCurrent ? 'border-2 border-amber-400' : ''}">
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-extrabold text-emerald-300">ZONA ${z.number}</span>
+                <span class="text-xs font-bold px-2 py-0.5 rounded-full ${allDone ? 'bg-emerald-500/30 text-emerald-300' : 'bg-slate-800 text-amber-300'}">${done}/${zQs.length} Selesai</span>
+              </div>
+              <h4 class="font-bold text-white text-sm sm:text-base">${z.title}</h4>
+              <p class="text-xs text-slate-400 mt-0.5">${z.subtitle}</p>
+              <div class="mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-400/30 text-xs text-amber-300 font-semibold">
+                <span>${z.badgeIcon}</span>
+                <span>Lencana: ${z.badgeName} ${allDone ? '✓' : ''}</span>
+              </div>
+            </div>
+            <button type="button" onclick="closeModal('modal-zonemap'); switchZone(${idx});" class="mt-3 w-full py-2 rounded-xl bg-slate-800 hover:bg-emerald-700/50 text-xs font-bold text-white transition cursor-pointer">
+              ${isCurrent ? 'Sedang Berada di Zona Ini' : 'Pindah ke Zona Ini ➔'}
+            </button>
+          </div>
+        `;
+      }).join("");
+      openModal("modal-zonemap");
+    }
+
+    function showToast(msg, tone = "emerald") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      const borderCol = tone === "amber" ? "border-amber-400 text-amber-200" : "border-emerald-400 text-emerald-200";
+      toast.className = `glass-panel px-4 py-2.5 rounded-2xl border ${borderCol} text-xs sm:text-sm font-bold shadow-xl transition-all duration-300`;
+      toast.textContent = msg;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    /* =========================================================================
+       8. QUESTION ENGINE (PG, MCMA PARTIAL SCORING, PG BENAR/SALAH)
+       ========================================================================= */
+    let activeQuestion = null;
+    let currentSelection = null;
+    let timerInterval = null;
+    let timerSecondsLeft = 90;
+
+    function openQuestionModal(qId) {
+      SFX.openQuestion();
+      closeNpcDialog();
+      activeQuestion = QUESTIONS.find(q => q.id === qId);
+      if (!activeQuestion) return;
+
+      const modal = document.getElementById("modal-question");
+      modal.classList.remove("hidden");
+
+      document.getElementById("q-number-badge").textContent = `SOAL ${activeQuestion.id} / 30`;
+      const typeLabel = activeQuestion.type === "PG"
+        ? "Pilihan Ganda"
+        : activeQuestion.type === "MCMA"
+          ? "Pilihan Ganda Kompleks (MCMA)"
+          : "Pilihan Ganda Benar / Salah";
+      document.getElementById("q-type-badge").textContent = typeLabel;
+      document.getElementById("q-topic-badge").textContent = `${activeQuestion.topic} • ${activeQuestion.difficulty}`;
+
+      document.getElementById("q-stimulus").textContent = activeQuestion.stimulus;
+      document.getElementById("q-prompt").textContent = activeQuestion.prompt;
+
+      const instEl = document.getElementById("q-instruction");
+      if (activeQuestion.type === "PG") {
+        instEl.textContent = "Pilih satu jawaban yang paling tepat:";
+        currentSelection = null;
+      } else if (activeQuestion.type === "MCMA") {
+        instEl.textContent = "Pilih semua jawaban yang benar (dapat lebih dari satu):";
+        currentSelection = [];
+      } else {
+        instEl.textContent = "Tentukan Benar atau Salah untuk setiap pernyataan berikut:";
+        currentSelection = new Array(activeQuestion.statements.length).fill(null);
+      }
+
+      document.getElementById("q-feedback-panel").classList.add("hidden");
+      document.getElementById("btn-submit-answer").classList.remove("hidden");
+      document.getElementById("btn-next-after-feedback").classList.add("hidden");
+      document.getElementById("btn-retry-question").classList.add("hidden");
+      document.getElementById("q-scroll-body").scrollTop = 0;
+
+      renderQuestionOptions(false);
+      setupQuestionTimer();
+    }
+
+    function setupQuestionTimer() {
+      clearInterval(timerInterval);
+      const box = document.getElementById("q-timer-box");
+      if (!gameState.settings.timer) {
+        box.classList.add("hidden");
+        return;
+      }
+      box.classList.remove("hidden");
+      timerSecondsLeft = 90;
+      updateTimerText();
+      timerInterval = setInterval(() => {
+        timerSecondsLeft--;
+        updateTimerText();
+        if (timerSecondsLeft <= 0) {
+          clearInterval(timerInterval);
+          showToast("Waktu habis! Mari kita bahas soal ini bersama.", "amber");
+          submitAnswer(true);
+        }
+      }, 1000);
+    }
+
+    function updateTimerText() {
+      const m = String(Math.floor(timerSecondsLeft / 60)).padStart(2, "0");
+      const s = String(timerSecondsLeft % 60).padStart(2, "0");
+      document.getElementById("q-timer-val").textContent = `${m}:${s}`;
+    }
+
+    function renderQuestionOptions(locked) {
+      const container = document.getElementById("q-options-container");
+      const q = activeQuestion;
+
+      if (q.type === "PG") {
+        const letters = ["A", "B", "C", "D"];
+        container.innerHTML = q.options.map((opt, idx) => {
+          const isSelected = currentSelection === idx;
+          let extraStyle = isSelected
+            ? "border-amber-400 bg-amber-500/20 text-white"
+            : "border-slate-700 bg-slate-900/65 text-slate-200 hover:border-emerald-400/60";
+
+          if (locked) {
+            if (idx === q.correct) extraStyle = "border-emerald-400 bg-emerald-500/25 text-emerald-200";
+            else if (isSelected && idx !== q.correct) extraStyle = "border-rose-400 bg-rose-500/20 text-rose-200";
+          }
+
+          return `
+            <button type="button" ${locked ? "disabled" : ""} onclick="selectPGOption(${idx})" class="w-full text-left p-3.5 sm:p-4 rounded-2xl border-2 ${extraStyle} flex items-start gap-3 transition cursor-pointer">
+              <span class="w-7 h-7 rounded-lg flex items-center justify-center font-extrabold text-xs shrink-0 ${isSelected ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-amber-300'}">${letters[idx]}</span>
+              <span class="text-xs sm:text-sm leading-relaxed font-medium">${opt}</span>
+            </button>
+          `;
+        }).join("");
+      } else if (q.type === "MCMA") {
+        container.innerHTML = q.options.map((opt, idx) => {
+          const isSelected = currentSelection.includes(idx);
+          const isCorrectOpt = q.correct.includes(idx);
+          let extraStyle = isSelected
+            ? "border-amber-400 bg-amber-500/20 text-white"
+            : "border-slate-700 bg-slate-900/65 text-slate-200 hover:border-emerald-400/60";
+
+          if (locked) {
+            if (isCorrectOpt) extraStyle = "border-emerald-400 bg-emerald-500/25 text-emerald-200";
+            else if (isSelected && !isCorrectOpt) extraStyle = "border-rose-400 bg-rose-500/20 text-rose-200";
+          }
+
+          return `
+            <button type="button" ${locked ? "disabled" : ""} onclick="toggleMCMAOption(${idx})" class="w-full text-left p-3.5 sm:p-4 rounded-2xl border-2 ${extraStyle} flex items-start gap-3 transition cursor-pointer">
+              <span class="w-6 h-6 rounded-md flex items-center justify-center font-extrabold text-xs shrink-0 border ${isSelected ? 'bg-amber-400 border-amber-300 text-slate-950' : 'bg-slate-800 border-slate-600 text-transparent'}">✓</span>
+              <span class="text-xs sm:text-sm leading-relaxed font-medium">${opt}</span>
+            </button>
+          `;
+        }).join("");
+      } else if (q.type === "BS") {
+        container.innerHTML = q.statements.map((st, idx) => {
+          const val = currentSelection[idx];
+          let rowBorder = "border-slate-700/80 bg-slate-900/65";
+          if (locked) {
+            rowBorder = val === st.answer ? "border-emerald-400/70 bg-emerald-500/15" : "border-rose-400/70 bg-rose-500/15";
+          }
+          return `
+            <div class="p-3.5 sm:p-4 rounded-2xl border ${rowBorder} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <p class="text-xs sm:text-sm text-slate-100 leading-relaxed flex-1"><strong class="text-amber-300">${idx + 1}.</strong> ${st.text}</p>
+              <div class="flex items-center gap-2 shrink-0">
+                <button type="button" ${locked ? "disabled" : ""} onclick="selectBSOption(${idx}, true)" class="px-4 py-2 rounded-xl font-extrabold text-xs border transition cursor-pointer ${val === true ? 'bg-emerald-500 border-emerald-300 text-slate-950' : 'bg-slate-800 border-slate-600 text-slate-300 hover:border-emerald-400'}">
+                  BENAR
+                </button>
+                <button type="button" ${locked ? "disabled" : ""} onclick="selectBSOption(${idx}, false)" class="px-4 py-2 rounded-xl font-extrabold text-xs border transition cursor-pointer ${val === false ? 'bg-amber-400 border-amber-200 text-slate-950' : 'bg-slate-800 border-slate-600 text-slate-300 hover:border-amber-400'}">
+                  SALAH
+                </button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+    }
+
+    function selectPGOption(idx) {
+      SFX.click();
+      currentSelection = idx;
+      renderQuestionOptions(false);
+    }
+
+    function toggleMCMAOption(idx) {
+      SFX.click();
+      const pos = currentSelection.indexOf(idx);
+      if (pos >= 0) currentSelection.splice(pos, 1);
+      else currentSelection.push(idx);
+      renderQuestionOptions(false);
+    }
+
+    function selectBSOption(rowIdx, boolVal) {
+      SFX.click();
+      currentSelection[rowIdx] = boolVal;
+      renderQuestionOptions(false);
+    }
+
+    function submitAnswer(forceTimeout = false) {
+      const q = activeQuestion;
+      if (!forceTimeout) {
+        if (q.type === "PG" && currentSelection === null) {
+          showToast("Pilih salah satu jawaban A, B, C, atau D terlebih dahulu!", "amber");
+          return;
+        }
+        if (q.type === "MCMA" && currentSelection.length === 0) {
+          showToast("Pilih minimal satu jawaban yang benar!", "amber");
+          return;
+        }
+        if (q.type === "BS" && currentSelection.some(v => v === null)) {
+          showToast("Tentukan Benar atau Salah untuk semua pernyataan!", "amber");
+          return;
+        }
+      }
+
+      clearInterval(timerInterval);
+
+      // Calculate Score Ratio (0.0 to 1.0)
+      let scoreRatio = 0;
+      if (q.type === "PG") {
+        scoreRatio = currentSelection === q.correct ? 1 : 0;
+      } else if (q.type === "MCMA") {
+        // Fair partial scoring: +1/totalCorrect per right pick, -1/totalCorrect per wrong pick (clamped >= 0, never 1.0 if any wrong pick)
+        const totalRight = q.correct.length;
+        let rightPicked = 0;
+        let wrongPicked = 0;
+        currentSelection.forEach(idx => {
+          if (q.correct.includes(idx)) rightPicked++;
+          else wrongPicked++;
+        });
+        const raw = Math.max(0, (rightPicked - wrongPicked) / totalRight);
+        scoreRatio = wrongPicked > 0 ? Math.min(raw, 0.75) : raw;
+      } else if (q.type === "BS") {
+        let matched = 0;
+        q.statements.forEach((st, idx) => {
+          if (currentSelection[idx] === st.answer) matched++;
+        });
+        scoreRatio = matched / q.statements.length;
+      }
+
+      const earnedXP = Math.round(scoreRatio * 100);
+      const earnedCoins = Math.round(scoreRatio * 25);
+
+      const prevRecord = gameState.answers[q.id];
+      const attempts = (prevRecord ? prevRecord.attempts : 0) + 1;
+
+      // Update XP/Coins only if improving previous score
+      const prevRatio = prevRecord ? prevRecord.scoreRatio : 0;
+      if (scoreRatio > prevRatio) {
+        const diffRatio = scoreRatio - prevRatio;
+        gameState.xp += Math.round(diffRatio * 100);
+        gameState.coins += Math.round(diffRatio * 25);
+        if (scoreRatio === 1 && prevRatio < 1) {
+          gameState.stars += 1;
+        }
+      }
+
+      gameState.answers[q.id] = {
+        scoreRatio: Math.max(prevRatio, scoreRatio),
+        lastRatio: scoreRatio,
+        userSelection: JSON.parse(JSON.stringify(currentSelection)),
+        attempts,
+        completed: true
+      };
+
+      // Check Zone Flawless Bonus (+50 XP)
+      checkZoneBonus(q.zone);
+      saveProgress();
+
+      // Render Locked State & Educational Feedback
+      renderQuestionOptions(true);
+      showFeedbackPanel(q, scoreRatio, earnedXP, earnedCoins);
+
+      document.getElementById("btn-submit-answer").classList.add("hidden");
+      document.getElementById("btn-next-after-feedback").classList.remove("hidden");
+      if (scoreRatio < 1) {
+        document.getElementById("btn-retry-question").classList.remove("hidden");
+      } else {
+        playerState.celebrateTimer = 1.4;
+      }
+
+      if (scoreRatio === 1) SFX.correct();
+      else if (scoreRatio > 0) SFX.partial();
+      else SFX.wrong();
+
+      // Rebuild Zone Pillars to reflect completion color
+      buildZoneEnvironment(gameState.currentZone);
+      updateHUD();
+    }
+
+    function checkZoneBonus(zoneIdx) {
+      if (gameState.zoneBonuses[zoneIdx]) return;
+      const zoneQs = QUESTIONS.filter(q => q.zone === zoneIdx);
+      const allPerfect = zoneQs.every(q => gameState.answers[q.id] && gameState.answers[q.id].scoreRatio === 1);
+      if (allPerfect) {
+        gameState.zoneBonuses[zoneIdx] = true;
+        gameState.xp += 50;
+        gameState.coins += 30;
+        showToast(`🌟 Bonus Zona Tanpa Kesalahan! +50 XP & +30 Koin Ilmu!`, "amber");
+      }
+    }
+
+    function showFeedbackPanel(q, scoreRatio, earnedXP, earnedCoins) {
+      const panel = document.getElementById("q-feedback-panel");
+      panel.classList.remove("hidden");
+
+      const iconEl = document.getElementById("fb-status-icon");
+      const titleEl = document.getElementById("fb-status-title");
+      const scoreEl = document.getElementById("fb-score-detail");
+
+      if (scoreRatio === 1) {
+        panel.className = "rounded-2xl p-4 sm:p-5 border-2 border-emerald-400 bg-emerald-950/55 space-y-3";
+        iconEl.textContent = "🌟";
+        titleEl.textContent = "Luar Biasa! Jawabanmu Tepat Sempurna!";
+        titleEl.className = "font-extrabold text-base sm:text-lg text-emerald-300";
+        scoreEl.textContent = `Memperoleh +${earnedXP} XP & +${earnedCoins} Koin Ilmu`;
+      } else if (scoreRatio > 0) {
+        panel.className = "rounded-2xl p-4 sm:p-5 border-2 border-amber-400 bg-amber-950/45 space-y-3";
+        iconEl.textContent = "💡";
+        titleEl.textContent = "Bagus! Sebagian Jawabanmu Sudah Tepat";
+        titleEl.className = "font-extrabold text-base sm:text-lg text-amber-300";
+        scoreEl.textContent = `Skor Parsial: ${Math.round(scoreRatio * 100)}% (+${earnedXP} XP). Pelajari pembahasannya di bawah ini!`;
+      } else {
+        panel.className = "rounded-2xl p-4 sm:p-5 border-2 border-sky-400/70 bg-slate-900/90 space-y-3";
+        iconEl.textContent = "📘";
+        titleEl.textContent = "Mari Pelajari Pembahasannya Bersama!";
+        titleEl.className = "font-extrabold text-base sm:text-lg text-sky-300";
+        scoreEl.textContent = "Jangan berkecil hati! Kamu bisa mencoba kembali dengan tombol 'Kesempatan Belajar Ulang'.";
+      }
+
+      // Format Correct Answer Summary
+      const ansEl = document.getElementById("fb-correct-answer");
+      if (q.type === "PG") {
+        const letters = ["A", "B", "C", "D"];
+        ansEl.textContent = `${letters[q.correct]}. ${q.options[q.correct]}`;
+      } else if (q.type === "MCMA") {
+        ansEl.innerHTML = q.correct.map(i => `• ${q.options[i]}`).join("<br>");
+      } else {
+        ansEl.innerHTML = q.statements.map((s, idx) => `${idx + 1}. <strong>${s.answer ? "BENAR" : "SALAH"}</strong> — ${s.text}`).join("<br>");
+      }
+
+      document.getElementById("fb-explanation").textContent = q.explanation;
+      document.getElementById("fb-value").textContent = `“${q.value}”`;
+
+      setTimeout(() => {
+        panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }, 100);
+    }
+
+    function retryCurrentQuestion() {
+      if (!activeQuestion) return;
+      openQuestionModal(activeQuestion.id);
+    }
+
+    function closeQuestionModal() {
+      clearInterval(timerInterval);
+      document.getElementById("modal-question").classList.add("hidden");
+    }
+
+    function finishQuestionAndContinue() {
+      closeQuestionModal();
+      const totalDone = Object.values(gameState.answers).filter(a => a.completed).length;
+      if (totalDone === QUESTIONS.length) {
+        openResultsScreen();
+      } else {
+        const zoneQs = QUESTIONS.filter(q => q.zone === gameState.currentZone);
+        const zoneComplete = zoneQs.every(q => gameState.answers[q.id] && gameState.answers[q.id].completed);
+        if (zoneComplete) {
+          showToast(`Gerbang Portal Zona ${gameState.currentZone + 1} telah terbuka! Masuklah ke portal cahaya.`, "emerald");
+        }
+      }
+    }
+
+    /* =========================================================================
+       9. RESULTS SCREEN & FULL 30-QUESTION REVIEW
+       ========================================================================= */
+    function openResultsScreen() {
+      SFX.correct();
+      const screen = document.getElementById("screen-results");
+      screen.classList.remove("hidden");
+
+      const ratios = QUESTIONS.map(q => (gameState.answers[q.id] ? gameState.answers[q.id].scoreRatio : 0));
+      const totalScore = Math.round((ratios.reduce((a, b) => a + b, 0) / QUESTIONS.length) * 100);
+      const perfectCount = ratios.filter(r => r === 1).length;
+      const imperfectCount = QUESTIONS.length - perfectCount;
+
+      document.getElementById("res-final-score").textContent = totalScore;
+      document.getElementById("res-correct-count").textContent = perfectCount;
+      document.getElementById("res-wrong-count").textContent = imperfectCount;
+      document.getElementById("res-xp-total").textContent = `${gameState.xp} XP`;
+      document.getElementById("res-coin-total").textContent = `${gameState.coins} Koin Ilmu`;
+
+      let msg = "";
+      if (totalScore >= 85) {
+        msg = "MasyaAllah, luar biasa! Kamu berhasil menaklukkan seluruh tantangan di Pusat Cahaya Ilmu dengan pemahaman Ahlussunnah wal Jamaah yang sangat matang.";
+      } else if (totalScore >= 65) {
+        msg = "Alhamdulillah, pencapaian yang baik! Teruslah mengasah pemahamanmu terhadap keteladanan Rasul, Sahabat, dan para Ulama Ahlussunnah wal Jamaah.";
+      } else {
+        msg = "Semangat menuntut ilmu! Gunakan tombol Lihat Pembahasan untuk mempelajari kembali setiap materi Ke-NU-an dengan saksama.";
+      }
+      document.getElementById("res-motivation").textContent = msg;
+
+      // Topic Breakdown Bars
+      const topics = [
+        "Sifat Rasul",
+        "Sahabat Nabi",
+        "Ulama Aswaja",
+        "Tabarukan",
+        "Imam Abu Hasan Al-Asy'ari",
+        "Imam Syafi'i",
+        "Imam Al-Ghazali"
+      ];
+
+      document.getElementById("res-topic-bars").innerHTML = topics.map(t => {
+        const tQs = QUESTIONS.filter(q => q.topic === t);
+        const tSum = tQs.reduce((acc, q) => acc + (gameState.answers[q.id] ? gameState.answers[q.id].scoreRatio : 0), 0);
+        const pct = Math.round((tSum / tQs.length) * 100);
+        return `
+          <div>
+            <div class="flex justify-between font-bold text-slate-200 mb-1">
+              <span>${t} (${tQs.length} soal)</span>
+              <span class="text-amber-300">${pct}%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-emerald-400 to-amber-400" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // Zone Badges
+      document.getElementById("res-badges-grid").innerHTML = ZONES.map((z, idx) => {
+        const zQs = QUESTIONS.filter(q => q.zone === idx);
+        const earned = zQs.every(q => gameState.answers[q.id] && gameState.answers[q.id].completed);
+        return `
+          <div class="p-2.5 rounded-xl border text-center ${earned ? 'bg-amber-500/15 border-amber-400/60 text-amber-200' : 'bg-slate-900/60 border-slate-800 text-slate-500'}">
+            <div class="text-2xl mb-1">${z.badgeIcon}</div>
+            <div class="text-[11px] font-extrabold leading-tight">${z.badgeName}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openFullReviewModal() {
+      SFX.click();
+      const container = document.getElementById("review-list-container");
+      const letters = ["A", "B", "C", "D"];
+
+      container.innerHTML = QUESTIONS.map(q => {
+        const ansObj = gameState.answers[q.id];
+        const statusText = !ansObj
+          ? "Belum Dijawab"
+          : ansObj.scoreRatio === 1
+            ? "✅ Tepat Sempurna"
+            : ansObj.scoreRatio > 0
+              ? `🟡 Skor ${Math.round(ansObj.scoreRatio * 100)}%`
+              : "📘 Perlu Dipelajari";
+
+        let correctStr = "";
+        if (q.type === "PG") correctStr = `${letters[q.correct]}. ${q.options[q.correct]}`;
+        else if (q.type === "MCMA") correctStr = q.correct.map(i => `• ${q.options[i]}`).join("<br>");
+        else correctStr = q.statements.map((s, i) => `${i + 1}. <strong>${s.answer ? "Benar" : "Salah"}</strong> — ${s.text}`).join("<br>");
+
+        return `
+          <div class="rounded-2xl bg-slate-900/80 border border-slate-700/80 p-4 space-y-2 text-xs sm:text-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-extrabold text-amber-300">Soal #${q.id} • ${q.topic} (${q.type})</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-slate-800 font-bold text-xs">${statusText}</span>
+            </div>
+            <p class="text-slate-300 italic text-xs leading-relaxed">${q.stimulus}</p>
+            <p class="font-bold text-white">${q.prompt}</p>
+            <div class="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/30 text-emerald-200">
+              <div class="font-bold text-amber-300 mb-1">Kunci Jawaban:</div>
+              <div>${correctStr}</div>
+            </div>
+            <p class="text-slate-200 leading-relaxed"><strong class="text-amber-300">Pembahasan:</strong> ${q.explanation}</p>
+            <p class="text-emerald-300 italic"><strong class="not-italic">Keteladanan:</strong> ${q.value}</p>
+          </div>
+        `;
+      }).join("");
+
+      openModal("modal-review");
+    }
+
+    function resetAndRestartMission() {
+      confirmResetProgress();
+      document.getElementById("screen-results").classList.add("hidden");
+      switchZone(0);
+    }
+
+    function closeResultsToExplore() {
+      SFX.click();
+      document.getElementById("screen-results").classList.add("hidden");
+    }
+
+    /* =========================================================================
+       10. BOOTSTRAP ON WINDOW LOAD
+       ========================================================================= */
+    window.onload = function () {
+      loadProgress();
+      init3D();
+    };
+  </script>
+</body>
+</html>
